@@ -391,20 +391,64 @@ func (p *paletteState) scrollToCategory(c paletteCategory, visible int) {
 	p.jumped = c.name
 }
 
-// railIcons chooses whether the category rail shows a glyph or a two-letter
-// code. Both are drawn from the same list, so switching is a one-line change
-// rather than a rewrite of the view.
-var railIcons = true
+// railMode selects what the category rail draws.
+//
+// It is configurable because the three options fail differently. Emoji are the
+// most recognisable and the least portable; letters always render; the
+// geometric glyphs sit in between. LOOM_RAIL picks, alongside LOOM_THEME and
+// LOOM_COLOR.
+type railMode int
+
+const (
+	railEmoji railMode = iota
+	railGlyph
+	railLetters
+)
+
+var rail = railEmoji
+
+// SetRailMode is called from ConfigureAppearance for LOOM_RAIL.
+func SetRailMode(name string) {
+	switch name {
+	case "emoji":
+		rail = railEmoji
+	case "glyph", "glyphs":
+		rail = railGlyph
+	case "letters", "letter", "text":
+		rail = railLetters
+	}
+}
+
+// categoryEmoji maps a category to a two-cell emoji.
+//
+// Every entry here must measure exactly two cells, and TestRailEmojiAreTwoCells
+// enforces it. The width is not a property of the picture but of the codepoint
+// sequence: the same screen glyph measures one cell without U+FE0F and two with
+// it, so a plausible-looking substitution can silently shift every column to
+// the right of the rail. Where a variation selector is present below, it is
+// load-bearing rather than decorative.
+var categoryEmoji = map[string]string{
+	"Core":            "🧩",
+	"Values":          "🔢",
+	"Triggers":        "⚡",
+	"Proxmox":         "🖥️",
+	"Docker":          "🐳",
+	"Home Automation": "🏠",
+	"Local AI":        "🧠",
+	"Files":           "📁",
+	"Network":         "🌐",
+	"System":          "⚙️",
+	"Script":          "📜",
+	"Program I/O":     "🔀",
+	"GUI":             "🪟",
+}
 
 // categoryIcons maps a category to a single-cell glyph.
 //
-// Every glyph here is from Geometric Shapes, Arrows or Miscellaneous Technical,
-// which are text-default and present in ordinary terminal fonts. Nerd Font
-// icons are deliberately avoided -- they live in a private use area and render
-// as tofu for anyone without a patched font, which over SSH is most people.
-// Emoji are avoided for a harder reason: they are two cells wide, and this
-// renderer is a cell buffer where a glyph that measures wrong shifts every
-// column after it.
+// Nerd Font icons are deliberately absent: they live in a private use area and
+// render as tofu for anyone without a patched font, which over SSH is most
+// people. These come from Geometric Shapes, Arrows and Miscellaneous Technical,
+// which are text-default and present in ordinary terminal fonts.
 var categoryIcons = map[string]rune{
 	"Core":            '◆',
 	"Values":          '▪',
@@ -421,11 +465,16 @@ var categoryIcons = map[string]rune{
 	"GUI":             '◫',
 }
 
-// railLabel is what the rail draws for a category: its glyph, or its letter
-// code when nothing is mapped -- a pack added later still gets a usable rail
-// entry rather than a blank one.
+// railLabel is what the rail draws for a category, falling back to its letter
+// code so a pack added later still gets a usable entry rather than a blank one.
 func railLabel(c paletteCategory) string {
-	if railIcons {
+	switch rail {
+	case railEmoji:
+		if e, ok := categoryEmoji[c.name]; ok {
+			return e
+		}
+		return c.code
+	case railGlyph:
 		if r, ok := categoryIcons[c.name]; ok {
 			return string(r)
 		}
@@ -434,10 +483,10 @@ func railLabel(c paletteCategory) string {
 	return c.code
 }
 
-// railWidth is the columns the rail needs: a glyph is one cell, a code is two,
-// each with a leading space.
+// railWidth is the columns the rail needs, including the column the active
+// marker occupies.
 func railWidth() int {
-	if railIcons {
+	if rail == railGlyph {
 		return 2
 	}
 	return 3

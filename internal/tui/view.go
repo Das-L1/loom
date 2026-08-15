@@ -748,8 +748,7 @@ var _ = graph.NodeID("")
 //
 // It carries no border of its own: the palette's left edge already draws one,
 // and two rules side by side read as a heavy double line rather than as two
-// panels. The codes align with the palette's content rows, not with its border,
-// so a code sits level with the heading it jumps to once you are there.
+// panels. The codes align with the palette's content rows, not with its border.
 func (m *Model) paletteRailView(w, h int) string {
 	cats := m.palette.categories()
 	active := m.palette.activeCategory(innerRows(h))
@@ -764,11 +763,25 @@ func (m *Model) paletteRailView(w, h int) string {
 			lines = append(lines, theme.Ghost.Render(" ·"))
 			break
 		}
-		style := theme.Dim
-		if c.name == active {
-			style = theme.Selected
+		on := c.name == active
+
+		// A colour emoji renders in its own colours and ignores the foreground
+		// the theme would set, so "where am I" cannot be a colour. It is a
+		// marker in a column of its own, which is why the rail is three wide.
+		mark := " "
+		if on {
+			mark = theme.Selected.Render("▎")
 		}
-		lines = append(lines, style.Render(" "+railLabel(c)))
+
+		label := railLabel(c)
+		if rail != railEmoji {
+			style := theme.Dim
+			if on {
+				style = theme.Selected
+			}
+			label = style.Render(label)
+		}
+		lines = append(lines, mark+label)
 	}
 
 	for len(lines) < h {

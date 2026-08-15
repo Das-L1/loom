@@ -1339,3 +1339,62 @@ func TestRailYieldsOnNarrowTerminals(t *testing.T) {
 		}
 	}
 }
+
+// Every rail emoji must measure exactly two cells.
+//
+// This is the guard the whole design rests on. The width is a property of the
+// codepoint sequence rather than the picture: the same screen glyph is one cell
+// without U+FE0F and two with it, so swapping in a plausible-looking emoji can
+// silently shift every column to the right of the rail on every row it appears.
+func TestRailEmojiAreTwoCells(t *testing.T) {
+	for name, e := range categoryEmoji {
+		if w := lipgloss.Width(e); w != 2 {
+			t.Errorf("%s: %q measures %d cells, want 2 — add or remove U+FE0F", name, e, w)
+		}
+	}
+	for name, r := range categoryIcons {
+		if w := lipgloss.Width(string(r)); w != 1 {
+			t.Errorf("%s: %q measures %d cells, want 1", name, string(r), w)
+		}
+	}
+}
+
+// Every category the palette can show needs a rail entry in each mode, or the
+// rail silently falls back for a category that ships in the binary.
+func TestEveryCategoryHasARailEntry(t *testing.T) {
+	m := newTestModel(t, 120, 30)
+	m.palette.showAll = true
+	m.palette.rebuild()
+
+	for _, c := range m.palette.categories() {
+		if _, ok := categoryEmoji[c.name]; !ok {
+			t.Errorf("no emoji for category %q", c.name)
+		}
+		if _, ok := categoryIcons[c.name]; !ok {
+			t.Errorf("no glyph for category %q", c.name)
+		}
+	}
+}
+
+// Whatever the mode, the frame still has to fit the terminal exactly — which is
+// the failure a mis-measured glyph would cause.
+func TestRailModesAllFitTheFrame(t *testing.T) {
+	defer func() { rail = railEmoji }()
+	for _, mode := range []railMode{railEmoji, railGlyph, railLetters} {
+		rail = mode
+		for _, w := range []int{90, 120, 200} {
+			m := newTestModel(t, w, 30)
+			m.palette.showAll = true
+			m.palette.rebuild()
+			m.cache.dirty = true
+			// No wider than the terminal, which is the contract the rest of the
+			// views are held to: a line that overflows wraps, and a wrapped row
+			// corrupts every row beneath it. A short line is harmless.
+			for i, l := range strings.Split(m.View(), "\n") {
+				if got := lipgloss.Width(l); got > w {
+					t.Errorf("mode %d at %d cols: line %d is %d wide", mode, w, i, got)
+				}
+			}
+		}
+	}
+}

@@ -34,6 +34,11 @@ import (
 //
 // With none of them set, detection behaves as before.
 func ConfigureAppearance() {
+	// LOOM_RAIL picks what the palette's category rail draws: emoji, glyph or
+	// letters. Emoji are the most recognisable and the least portable, so a
+	// terminal that renders them at the wrong width has a way out.
+	SetRailMode(os.Getenv("LOOM_RAIL"))
+
 	switch strings.ToLower(os.Getenv("LOOM_THEME")) {
 	case "dark":
 		lipgloss.SetHasDarkBackground(true)
