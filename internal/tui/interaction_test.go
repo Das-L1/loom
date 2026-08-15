@@ -1177,3 +1177,124 @@ func TestWorkspaceTabsKeepTheirCamera(t *testing.T) {
 		t.Fatalf("returning to the first tab restored camera (%d,%d), want (111,222)", m.cam.X, m.cam.Y)
 	}
 }
+
+func TestPaletteRailJumpsToCategory(t *testing.T) {
+	m := newTestModel(t, 120, 30)
+	m.palette.showAll = true
+	m.palette.rebuild()
+
+	cats := m.palette.categories()
+	if len(cats) < 5 {
+		t.Fatalf("only %d categories; the rail is not worth testing", len(cats))
+	}
+
+	seen := map[string]string{}
+	for _, c := range cats {
+		if prev, dup := seen[c.code]; dup {
+			t.Errorf("code %q is shared by %q and %q", c.code, prev, c.name)
+		}
+		seen[c.code] = c.name
+	}
+
+	last := cats[len(cats)-1]
+	rect := m.paletteRailRect()
+	if rect.W == 0 {
+		t.Fatal("no rail at 120 columns")
+	}
+	m, _ = send(t, m, tea.MouseMsg{
+		X: rect.X, Y: rect.Y + 1 + len(cats) - 1,
+		Action: tea.MouseActionPress, Button: tea.MouseButtonLeft,
+	})
+
+	visible := innerRows(m.paletteRect().H)
+	if last.row < m.palette.scroll || last.row >= m.palette.scroll+visible {
+		t.Errorf("%s is at row %d, window is [%d,%d)",
+			last.name, last.row, m.palette.scroll, m.palette.scroll+visible)
+	}
+	if got := m.palette.activeCategory(innerRows(m.paletteRect().H)); got != last.name {
+		t.Errorf("rail marks %q as active, want %q", got, last.name)
+	}
+}
+
+func TestRailDoesNotMoveTheSelection(t *testing.T) {
+	m := newTestModel(t, 120, 30)
+	m.palette.showAll = true
+	m.palette.rebuild()
+
+	before := m.palette.idx
+	cats := m.palette.categories()
+	rect := m.paletteRailRect()
+	m, _ = send(t, m, tea.MouseMsg{
+		X: rect.X, Y: rect.Y + 1 + len(cats) - 1,
+		Action: tea.MouseActionPress, Button: tea.MouseButtonLeft,
+	})
+
+	if m.palette.idx != before {
+		t.Errorf("selection moved from %d to %d", before, m.palette.idx)
+	}
+}
+
+func TestRailYieldsOnNarrowTerminals(t *testing.T) {
+	for _, tc := range []struct {
+		w    int
+		rail bool
+	}{{120, true}, {90, true}, {89, false}, {72, false}} {
+		m := newTestModel(t, tc.w, 30)
+		if got := m.paletteRailRect().W > 0; got != tc.rail {
+			t.Errorf("at %d columns rail=%v, want %v", tc.w, got, tc.rail)
+		}
+
+		for i, l := range strings.Split(m.View(), "\n") {
+			if lipgloss.Width(l) > tc.w {
+				t.Fatalf("at %d columns line %d is %d wide", tc.w, i, lipgloss.Width(l))
+			}
+		}
+	}
+}
+
+func TestRailEmojiAreTwoCells(t *testing.T) {
+	for name, e := range categoryEmoji {
+		if w := lipgloss.Width(e); w != 2 {
+			t.Errorf("%s: %q measures %d cells, want 2 — add or remove U+FE0F", name, e, w)
+		}
+	}
+	for name, r := range categoryIcons {
+		if w := lipgloss.Width(string(r)); w != 1 {
+			t.Errorf("%s: %q measures %d cells, want 1", name, string(r), w)
+		}
+	}
+}
+
+func TestEveryCategoryHasARailEntry(t *testing.T) {
+	m := newTestModel(t, 120, 30)
+	m.palette.showAll = true
+	m.palette.rebuild()
+
+	for _, c := range m.palette.categories() {
+		if _, ok := categoryEmoji[c.name]; !ok {
+			t.Errorf("no emoji for category %q", c.name)
+		}
+		if _, ok := categoryIcons[c.name]; !ok {
+			t.Errorf("no glyph for category %q", c.name)
+		}
+	}
+}
+
+func TestRailModesAllFitTheFrame(t *testing.T) {
+	defer func() { rail = railEmoji }()
+	for _, mode := range []railMode{railEmoji, railGlyph, railLetters} {
+		rail = mode
+		for _, w := range []int{90, 120, 200} {
+			m := newTestModel(t, w, 30)
+			m.palette.showAll = true
+			m.palette.rebuild()
+			m.cache.dirty = true
+
+			for i, l := range strings.Split(m.View(), "\n") {
+				if got := lipgloss.Width(l); got > w {
+					t.Errorf("mode %d at %d cols: line %d is %d wide", mode, w, i, got)
+				}
+			}
+		}
+	}
+}

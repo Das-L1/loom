@@ -213,6 +213,15 @@ func (m Model) handleMouse(ev tea.MouseEvent) (tea.Model, tea.Cmd) {
 	if ev.Button == tea.MouseButtonWheelUp || ev.Button == tea.MouseButtonWheelDown {
 		up := ev.Button == tea.MouseButtonWheelUp
 
+		if r := m.paletteRailRect(); r.Contains(ev.X, ev.Y) {
+			delta := 3
+			if up {
+				delta = -3
+			}
+			m.palette.scrollBy(delta, innerRows(m.paletteRect().H))
+			m.cache.dirty = true
+			return m, nil
+		}
 		if r := m.paletteRect(); r.Contains(ev.X, ev.Y) {
 			delta := 3
 			if up {
@@ -246,6 +255,15 @@ func (m Model) handleMouse(ev tea.MouseEvent) (tea.Model, tea.Cmd) {
 
 func (m Model) mousePress(ev tea.MouseEvent) (tea.Model, tea.Cmd) {
 	if ev.Button != tea.MouseButtonLeft {
+		return m, nil
+	}
+
+	if r := m.paletteRailRect(); r.Contains(ev.X, ev.Y) {
+		if c, ok := m.railAt(ev.Y, r); ok {
+			m.palette.scrollToCategory(c, innerRows(m.paletteRect().H))
+			m.status = c.name
+			m.cache.dirty = true
+		}
 		return m, nil
 	}
 
@@ -1024,4 +1042,16 @@ func (m *Model) startRunAt(start graph.NodeID) tea.Cmd {
 		return func() tea.Msg { return errMsg{err} }
 	}
 	return nil
+}
+
+func (m *Model) railAt(screenY int, rect canvas.Rect) (paletteCategory, bool) {
+	i := screenY - rect.Y - 1
+	if i < 0 {
+		return paletteCategory{}, false
+	}
+	cats := m.palette.categories()
+	if i >= len(cats) {
+		return paletteCategory{}, false
+	}
+	return cats[i], true
 }

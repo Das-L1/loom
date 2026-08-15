@@ -11,6 +11,8 @@ import (
 )
 
 func ConfigureAppearance() {
+	SetRailMode(os.Getenv("LOOM_RAIL"))
+
 	switch strings.ToLower(os.Getenv("LOOM_THEME")) {
 	case "dark":
 		lipgloss.SetHasDarkBackground(true)

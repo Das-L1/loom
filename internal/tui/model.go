@@ -103,6 +103,8 @@ type Model struct {
 	drag dragState
 	keys keyMap
 
+	railW int
+
 	showPalette   bool
 	showInspector bool
 	showLog       bool
@@ -316,7 +318,13 @@ func (m *Model) layout() {
 
 	left, right, bottom := 0, 0, 0
 	if m.showPalette && m.w >= 70 {
-		left = paletteW
+		m.railW = 0
+		if m.w >= 90 {
+			m.railW = railWidth()
+		}
+		left = paletteW + m.railW
+	} else {
+		m.railW = 0
 	}
 	if m.showInspector && m.w >= 100 {
 		right = inspectorW
@@ -352,7 +360,19 @@ func (m *Model) paletteRect() canvas.Rect {
 	if m.canvasRect.X <= 0 {
 		return canvas.Rect{}
 	}
-	return canvas.Rect{X: 0, Y: m.canvasRect.Y, W: m.canvasRect.X, H: m.canvasRect.H}
+	return canvas.Rect{
+		X: m.railW,
+		Y: m.canvasRect.Y,
+		W: m.canvasRect.X - m.railW,
+		H: m.canvasRect.H,
+	}
+}
+
+func (m *Model) paletteRailRect() canvas.Rect {
+	if m.railW <= 0 || m.canvasRect.X <= 0 {
+		return canvas.Rect{}
+	}
+	return canvas.Rect{X: 0, Y: m.canvasRect.Y, W: m.railW, H: m.canvasRect.H}
 }
 
 func (m *Model) inspectorRect() canvas.Rect {

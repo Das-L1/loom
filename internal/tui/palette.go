@@ -28,6 +28,8 @@ type paletteState struct {
 
 	showAll bool
 
+	jumped string
+
 	showGUI bool
 }
 
@@ -91,6 +93,7 @@ func (p *paletteState) rebuild() {
 	if p.idx < 0 {
 		p.idx = 0
 	}
+	p.jumped = ""
 	p.skipHeadings(1)
 }
 
@@ -164,6 +167,7 @@ func (p *paletteState) maxScroll(visible int) int {
 func (p *paletteState) scrollBy(delta, visible int) {
 	p.scroll += delta
 	p.clampScroll(visible)
+	p.jumped = ""
 }
 
 func (p *paletteState) clampScroll(visible int) {
@@ -245,4 +249,154 @@ func sign(x int) int {
 		return -1
 	}
 	return 1
+}
+
+type paletteCategory struct {
+	name string
+	code string
+	row  int
+}
+
+func (p *paletteState) categories() []paletteCategory {
+	taken := map[string]bool{}
+	var out []paletteCategory
+	for i, r := range p.rows {
+		if r.heading == "" {
+			continue
+		}
+		out = append(out, paletteCategory{
+			name: r.heading,
+			code: categoryCode(r.heading, taken),
+			row:  i,
+		})
+	}
+	return out
+}
+
+func categoryCode(name string, taken map[string]bool) string {
+	fields := strings.Fields(name)
+	cand := ""
+	switch {
+	case len(fields) >= 2:
+		cand = fields[0][:1] + fields[1][:1]
+	case len(name) >= 2:
+		cand = name[:2]
+	default:
+		cand = name + name
+	}
+	cand = strings.ToUpper(cand)
+
+	if !taken[cand] {
+		taken[cand] = true
+		return cand
+	}
+	for i := 1; i < len(name); i++ {
+		alt := strings.ToUpper(name[:1] + name[i:i+1])
+		if !taken[alt] {
+			taken[alt] = true
+			return alt
+		}
+	}
+	taken[cand] = true
+	return cand
+}
+
+func (p *paletteState) activeCategory(visible int) string {
+	if p.jumped != "" {
+		for _, c := range p.categories() {
+			if c.name == p.jumped && c.row >= p.scroll && c.row < p.scroll+visible {
+				return p.jumped
+			}
+		}
+	}
+
+	name := ""
+	for _, r := range p.rows[:min(p.scroll+1, len(p.rows))] {
+		if r.heading != "" {
+			name = r.heading
+		}
+	}
+	return name
+}
+
+func (p *paletteState) scrollToCategory(c paletteCategory, visible int) {
+	p.scroll = c.row
+	p.clampScroll(visible)
+	p.jumped = c.name
+}
+
+type railMode int
+
+const (
+	railEmoji railMode = iota
+	railGlyph
+	railLetters
+)
+
+var rail = railEmoji
+
+func SetRailMode(name string) {
+	switch name {
+	case "emoji":
+		rail = railEmoji
+	case "glyph", "glyphs":
+		rail = railGlyph
+	case "letters", "letter", "text":
+		rail = railLetters
+	}
+}
+
+var categoryEmoji = map[string]string{
+	"Core":            "🧩",
+	"Values":          "🔢",
+	"Triggers":        "⚡",
+	"Proxmox":         "🖥️",
+	"Docker":          "🐳",
+	"Home Automation": "🏠",
+	"Local AI":        "🧠",
+	"Files":           "📁",
+	"Network":         "🌐",
+	"System":          "⚙️",
+	"Script":          "📜",
+	"Program I/O":     "🔀",
+	"GUI":             "🪟",
+}
+
+var categoryIcons = map[string]rune{
+	"Core":            '◆',
+	"Values":          '▪',
+	"Triggers":        '▸',
+	"Proxmox":         '▤',
+	"Docker":          '▦',
+	"Home Automation": '⌂',
+	"Local AI":        '◈',
+	"Files":           '▭',
+	"Network":         '⇄',
+	"System":          '⊞',
+	"Script":          'λ',
+	"Program I/O":     '⇅',
+	"GUI":             '◫',
+}
+
+func railLabel(c paletteCategory) string {
+	switch rail {
+	case railEmoji:
+		if e, ok := categoryEmoji[c.name]; ok {
+			return e
+		}
+		return c.code
+	case railGlyph:
+		if r, ok := categoryIcons[c.name]; ok {
+			return string(r)
+		}
+		return "●"
+	}
+	return c.code
+}
+
+func railWidth() int {
+	if rail == railGlyph {
+		return 2
+	}
+	return 3
 }

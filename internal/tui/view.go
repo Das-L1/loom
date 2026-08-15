@@ -187,7 +187,10 @@ func (m *Model) bodyView() string {
 	}
 	cols := []string{}
 	if m.canvasRect.X > 0 {
-		cols = append(cols, m.paletteView(m.canvasRect.X, m.canvasRect.H))
+		if m.railW > 0 {
+			cols = append(cols, m.paletteRailView(m.railW, m.canvasRect.H))
+		}
+		cols = append(cols, m.paletteView(m.canvasRect.X-m.railW, m.canvasRect.H))
 	}
 	cols = append(cols, m.canvasView())
 	if right := m.w - m.canvasRect.Right(); right > 0 {
@@ -669,3 +672,39 @@ func pad(s string, w, h int) string {
 }
 
 var _ = graph.NodeID("")
+
+func (m *Model) paletteRailView(w, h int) string {
+	cats := m.palette.categories()
+	active := m.palette.activeCategory(innerRows(h))
+
+	lines := make([]string, 0, h)
+	lines = append(lines, strings.Repeat(" ", w))
+
+	for _, c := range cats {
+		if len(lines) >= h-1 {
+			lines = append(lines, theme.Ghost.Render(" ·"))
+			break
+		}
+		on := c.name == active
+
+		mark := " "
+		if on {
+			mark = theme.Selected.Render("▎")
+		}
+
+		label := railLabel(c)
+		if rail != railEmoji {
+			style := theme.Dim
+			if on {
+				style = theme.Selected
+			}
+			label = style.Render(label)
+		}
+		lines = append(lines, mark+label)
+	}
+
+	for len(lines) < h {
+		lines = append(lines, strings.Repeat(" ", w))
+	}
+	return strings.Join(lines[:h], "\n")
+}
