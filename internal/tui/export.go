@@ -12,9 +12,10 @@ import (
 
 // exported reports the outcome of an export back into Update.
 type exported struct {
-	path string
-	size int64
-	err  error
+	path  string
+	size  int64
+	panel bool
+	err   error
 }
 
 // exportPanel writes the panel as a standalone executable beside its graph.
@@ -24,11 +25,10 @@ type exported struct {
 func (m *Model) exportPanel() tea.Cmd {
 	ws := m.ws()
 
-	if !ws.HasGUI() || len(ws.GUI.Elements) == 0 {
-		return func() tea.Msg {
-			return statusMsg("nothing to export — ctrl+u, then place something on the panel")
-		}
-	}
+	// A graph with no layout still compiles. io.stdin -> work -> io.stdout is a
+	// program with nothing to show, and it is the shape you want when something
+	// else is calling it.
+	panel := ws.HasGUI() && len(ws.GUI.Elements) > 0
 
 	// The same check the CLI runs. Exporting a graph the host cannot run
 	// produces a binary that fails in front of whoever was handed it, which is
@@ -55,7 +55,7 @@ func (m *Model) exportPanel() tea.Cmd {
 		if st, err := os.Stat(path); err == nil {
 			size = st.Size()
 		}
-		return exported{path: path, size: size}
+		return exported{path: path, size: size, panel: panel}
 	}
 }
 
@@ -66,8 +66,12 @@ func (m Model) handleExported(msg exported) (tea.Model, tea.Cmd) {
 		m.logErrorf("export", "%v", msg.err)
 		return m, nil
 	}
-	m.status = fmt.Sprintf("exported %s (%.1f MB) — runs on its own",
-		msg.path, float64(msg.size)/(1<<20))
+	shape := "a filter — pipe into it"
+	if msg.panel {
+		shape = "runs on its own"
+	}
+	m.status = fmt.Sprintf("exported %s (%.1f MB) — %s",
+		msg.path, float64(msg.size)/(1<<20), shape)
 	m.logNodef("export", "%s", m.status)
 	m.cache.dirty = true
 	return m, nil

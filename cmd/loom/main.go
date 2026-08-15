@@ -26,6 +26,7 @@ import (
 	_ "github.com/ludwig/loom/internal/nodes/net"
 	_ "github.com/ludwig/loom/internal/nodes/proxmox"
 	_ "github.com/ludwig/loom/internal/nodes/script"
+	_ "github.com/ludwig/loom/internal/nodes/stdio"
 	_ "github.com/ludwig/loom/internal/nodes/sys"
 	_ "github.com/ludwig/loom/internal/nodes/trigger"
 )

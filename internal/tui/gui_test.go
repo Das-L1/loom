@@ -916,17 +916,18 @@ func TestPanelRepaintsDuringARun(t *testing.T) {
 // ctrl+p exports the panel, from either surface, and refuses when there is
 // nothing to export rather than writing a binary that opens an empty box.
 func TestExportKey(t *testing.T) {
-	t.Run("refuses an empty layout", func(t *testing.T) {
+	t.Run("exports a graph with no layout as a filter", func(t *testing.T) {
+		// io.stdin -> work -> io.stdout is a program with nothing to show, and
+		// refusing it would mean the only way to make a loom binary was to draw
+		// a face on it first.
 		m := newTestModel(t, 100, 30)
-		m, _ = send(t, m, pressCtrlU()) // a layout, but nothing on it
 
 		_, cmd := send(t, m, tea.KeyMsg{Type: tea.KeyCtrlP})
 		if cmd == nil {
 			t.Fatal("ctrl+p did nothing at all")
 		}
-		msg, ok := cmd().(statusMsg)
-		if !ok || !strings.Contains(string(msg), "nothing to export") {
-			t.Fatalf("got %v, want a refusal explaining why", cmd())
+		if msg, ok := cmd().(statusMsg); ok && strings.Contains(string(msg), "nothing to export") {
+			t.Fatal("refused to export a graph that has no panel")
 		}
 	})
 

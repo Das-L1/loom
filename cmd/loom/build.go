@@ -11,6 +11,7 @@ import (
 	"github.com/ludwig/loom/internal/bundle"
 	"github.com/ludwig/loom/internal/engine"
 	"github.com/ludwig/loom/internal/graph"
+	"github.com/ludwig/loom/internal/nodes/stdio"
 	"github.com/ludwig/loom/internal/probe"
 	"github.com/ludwig/loom/internal/tui"
 )
@@ -36,12 +37,6 @@ func buildApp(ctx context.Context, path, out string) error {
 	}
 	ws := doc.Current()
 
-	if !ws.HasGUI() || len(ws.GUI.Elements) == 0 {
-		// Refusing here is kinder than shipping a binary that opens an empty
-		// rectangle: without a layout there is nothing for anyone to use.
-		return fmt.Errorf("%s has no panel to compile — open it, press ctrl+u, and place something", path)
-	}
-
 	// The same check the editor runs, so a broken graph fails at build time
 	// rather than in front of whoever was handed the binary.
 	info := probe.Scan(ctx)
@@ -66,19 +61,37 @@ func buildApp(ctx context.Context, path, out string) error {
 	if st, err := os.Stat(out); err == nil {
 		size = st.Size()
 	}
-	fmt.Printf("built %s (%.1f MB) — %d elements, runs on its own\n",
-		out, float64(size)/(1<<20), len(ws.GUI.Elements))
+	// Say which of the two shapes it is, because they are used differently: one
+	// is opened, the other is piped into.
+	shape := "a filter — pipe into it, read its stdout"
+	if ws.HasGUI() && len(ws.GUI.Elements) > 0 {
+		shape = fmt.Sprintf("a panel with %d element(s)", len(ws.GUI.Elements))
+	}
+	fmt.Printf("built %s (%.1f MB) — %s\n", out, float64(size)/(1<<20), shape)
 	return nil
 }
 
 // runApp is the entry point of a compiled panel.
+//
+// A panel has two shapes, chosen by what is on the other end of stdout. With a
+// terminal there, it opens; in a pipeline it runs once and exits, so the same
+// binary is both an interactive tool and something a script can call. Deciding
+// by the terminal rather than by a flag is what lets a caller write
+// `echo x | ./panel` without knowing the panel had a mode.
 func runApp(ctx context.Context, payload []byte) error {
-	tui.ConfigureAppearance()
-
 	doc, err := graph.Parse(payload)
 	if err != nil {
 		return fmt.Errorf("this panel's graph is corrupt: %w", err)
 	}
+
+	if !attachedToTerminal() {
+		return runPanelHeadless(ctx, doc)
+	}
+
+	tui.ConfigureAppearance()
+
+	// The nodes need to know a TUI owns the screen, or io.stdout draws over it.
+	stdio.SetInteractive(true)
 
 	info := probe.Scan(ctx)
 	probe.SetCurrent(info)
@@ -100,4 +113,66 @@ func runApp(ctx context.Context, payload []byte) error {
 	)
 	_, err = p.Run()
 	return err
+}
+
+// attachedToTerminal reports whether stdout is a terminal rather than a pipe or
+// a file. A character device is a terminal; everything else is a caller.
+func attachedToTerminal() bool {
+	info, err := os.Stdout.Stat()
+	if err != nil {
+		return false
+	}
+	return info.Mode()&os.ModeCharDevice != 0
+}
+
+// runPanelHeadless executes a compiled panel once and exits, for a pipeline.
+//
+// Progress goes to stderr and nothing else touches stdout, so the only thing a
+// caller reads is what io.stdout wrote. A panel whose progress chatter landed
+// in the middle of its output would be unusable in a pipe, which is the whole
+// point of this path.
+func runPanelHeadless(ctx context.Context, doc *graph.Document) error {
+	ws := doc.Current()
+
+	info := probe.Scan(ctx)
+	probe.SetCurrent(info)
+
+	audit, err := engine.OpenAudit(engine.DefaultAuditPath())
+	if err == nil {
+		defer audit.Close()
+	} else {
+		audit = nil
+	}
+
+	start, err := resolveStart(ws, "")
+	if err != nil {
+		return err
+	}
+
+	runner := engine.New(ws, info.Caps, audit)
+	if _, err := runner.Start(ctx, start); err != nil {
+		return err
+	}
+
+	for {
+		select {
+		case ev := <-runner.Events():
+			switch e := ev.(type) {
+			case engine.LogLine:
+				fmt.Fprintf(os.Stderr, "%s: %s\n", label(ws, e.Node), e.Text)
+			case engine.NodeFinished:
+				if e.Err != nil {
+					fmt.Fprintf(os.Stderr, "%s: %v\n", label(ws, e.Node), e.Err)
+				}
+			case engine.RunFinished:
+				if e.Err != nil {
+					return e.Err
+				}
+				return nil
+			}
+		case <-ctx.Done():
+			runner.Cancel()
+			return ctx.Err()
+		}
+	}
 }

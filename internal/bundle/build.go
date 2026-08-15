@@ -16,12 +16,11 @@ import (
 // ctrl+p and the CLI exports with `loom build`, and a panel that differed
 // depending on which one produced it would be a bug waiting to be reported as
 // a mystery.
+//
+// A layout is not required. A graph of io.stdin -> work -> io.stdout is a
+// perfectly good program with nothing to show, and refusing to compile it would
+// mean the only way to make a loom binary was to draw a face on it first.
 func Build(doc *graph.Document, out string) (string, error) {
-	ws := doc.Current()
-	if !ws.HasGUI() || len(ws.GUI.Elements) == 0 {
-		return "", fmt.Errorf("no panel to export — press ctrl+u and place something first")
-	}
-
 	payload, err := json.Marshal(doc)
 	if err != nil {
 		return "", err

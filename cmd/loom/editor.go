@@ -8,6 +8,7 @@ import (
 
 	"github.com/ludwig/loom/internal/engine"
 	"github.com/ludwig/loom/internal/graph"
+	"github.com/ludwig/loom/internal/nodes/stdio"
 	"github.com/ludwig/loom/internal/probe"
 	"github.com/ludwig/loom/internal/tui"
 )
@@ -17,6 +18,10 @@ func runEditor(ctx context.Context, path string) error {
 	// Settle colour handling before the first frame, so a terminal that never
 	// answers a background-colour query cannot stall startup.
 	tui.ConfigureAppearance()
+
+	// io.stdout must write to the run log rather than to the screen the editor
+	// is drawing on.
+	stdio.SetInteractive(true)
 
 	doc, err := graph.Load(path)
 	if err != nil {
