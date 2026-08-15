@@ -1,0 +1,15 @@
+# Rolling autosaves the editor keeps beside a graph.
+.loom-backups/
+
+# Source tarballs produced by scripts/sync.sh on the way to the build container.
+*.tgz
+
+# Compiled binaries: loom itself, and panels built by `loom build`, which are
+# loom with a graph appended and so are just as unwelcome in a diff.
+/loom
+/loom.exe
+/diskpanel
+
+# Graphs written while trying things out. Examples belong in examples/.
+/graph.loom.json
+/test

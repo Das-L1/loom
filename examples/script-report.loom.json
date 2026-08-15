@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "active": 0,
+  "workspaces": [
+    {
+      "id": "scriptreport",
+      "title": "Script",
+      "camX": 0,
+      "camY": 0,
+      "camZoom": 0,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "core.trigger.manual",
+          "x": 4,
+          "y": 4
+        },
+        {
+          "id": "guests",
+          "type": "proxmox.guest.list",
+          "x": 4,
+          "y": 20,
+          "options": { "kind": "lxc" }
+        },
+        {
+          "id": "analyse",
+          "type": "script.python",
+          "x": 44,
+          "y": 4,
+          "options": {
+            "timeout": 30,
+            "code": "# Summarise the containers Proxmox reported.\nguests = inp[\"guests\"]\n\nrunning = [g for g in guests if g[\"status\"] == \"running\"]\nstopped = [g for g in guests if g[\"status\"] != \"running\"]\n\ntotal_mem = sum(g[\"maxmem\"] for g in running)\n\nout[\"summary\"] = \"%d of %d running, %.1f GiB allocated\" % (\n    len(running), len(guests), total_mem / (1024 ** 3))\nout[\"stopped_names\"] = sorted(g[\"name\"] for g in stopped)\nout[\"busiest\"] = max(running, key=lambda g: g[\"maxmem\"])[\"name\"] if running else \"none\"\n\nprint(\"analysed %d containers\" % len(guests))\n"
+          },
+          "dynIn": [
+            {
+              "ID": "guests",
+              "Name": "guests",
+              "Desc": "Read by the script as inp[\"guests\"].",
+              "Types": ["any"]
+            }
+          ],
+          "dynOut": [
+            {
+              "ID": "busiest",
+              "Name": "busiest",
+              "Desc": "Written by the script as out[\"busiest\"].",
+              "Types": ["any"]
+            },
+            {
+              "ID": "stopped_names",
+              "Name": "stopped_names",
+              "Desc": "Written by the script as out[\"stopped_names\"].",
+              "Types": ["any"]
+            },
+            {
+              "ID": "summary",
+              "Name": "summary",
+              "Desc": "Written by the script as out[\"summary\"].",
+              "Types": ["any"]
+            }
+          ]
+        },
+        {
+          "id": "format",
+          "type": "script.javascript",
+          "x": 92,
+          "y": 4,
+          "options": {
+            "timeout": 30,
+            "code": "// Turn the stopped list into one human sentence.\nconst names = inp[\"stopped_names\"] || [];\nout[\"line\"] = names.length\n  ? `idle: ${names.join(\", \")}`\n  : \"nothing idle\";\nout[\"idle_count\"] = names.length;\n"
+          },
+          "dynIn": [
+            {
+              "ID": "stopped_names",
+              "Name": "stopped_names",
+              "Desc": "Read by the script as inp[\"stopped_names\"].",
+              "Types": ["any"]
+            }
+          ],
+          "dynOut": [
+            {
+              "ID": "idle_count",
+              "Name": "idle_count",
+              "Desc": "Written by the script as out[\"idle_count\"].",
+              "Types": ["any"]
+            },
+            {
+              "ID": "line",
+              "Name": "line",
+              "Desc": "Written by the script as out[\"line\"].",
+              "Types": ["any"]
+            }
+          ]
+        },
+        {
+          "id": "outSummary",
+          "type": "core.output",
+          "x": 140,
+          "y": 4,
+          "options": { "name": "summary" }
+        },
+        {
+          "id": "outIdle",
+          "type": "core.output",
+          "x": 140,
+          "y": 22,
+          "options": { "name": "idle" }
+        },
+        {
+          "id": "outBusiest",
+          "type": "core.output",
+          "x": 140,
+          "y": 40,
+          "options": { "name": "busiest" }
+        }
+      ],
+      "wires": [
+        { "from": { "node": "trigger", "port": "action" }, "to": { "node": "analyse", "port": "action" } },
+        { "from": { "node": "guests", "port": "guests" }, "to": { "node": "analyse", "port": "guests" } },
+
+        { "from": { "node": "analyse", "port": "action" }, "to": { "node": "format", "port": "action" } },
+        { "from": { "node": "analyse", "port": "stopped_names" }, "to": { "node": "format", "port": "stopped_names" } },
+
+        { "from": { "node": "format", "port": "action" }, "to": { "node": "outSummary", "port": "action" } },
+        { "from": { "node": "analyse", "port": "summary" }, "to": { "node": "outSummary", "port": "value" } },
+
+        { "from": { "node": "outSummary", "port": "action" }, "to": { "node": "outIdle", "port": "action" } },
+        { "from": { "node": "format", "port": "line" }, "to": { "node": "outIdle", "port": "value" } },
+
+        { "from": { "node": "outIdle", "port": "action" }, "to": { "node": "outBusiest", "port": "action" } },
+        { "from": { "node": "analyse", "port": "busiest" }, "to": { "node": "outBusiest", "port": "value" } }
+      ],
+      "notes": [
+        {
+          "id": "n1",
+          "text": "Proxmox data into a Python node, its result into a JavaScript node, both into Output nodes that `loom run --json` returns.",
+          "x": 4,
+          "y": 44,
+          "w": 70,
+          "h": 4
+        }
+      ]
+    }
+  ]
+}

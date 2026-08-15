@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "active": 0,
+  "workspaces": [
+    {
+      "id": "panel",
+      "title": "Panel",
+      "camX": 0,
+      "camY": 0,
+      "camZoom": 0,
+      "nodes": [
+        {
+          "id": "refresh",
+          "type": "gui.button",
+          "x": 4,
+          "y": 4,
+          "options": { "label": "Refresh", "style": "accent" }
+        },
+        {
+          "id": "disk",
+          "type": "sys.disk",
+          "x": 40,
+          "y": 4,
+          "options": { "path": "", "warnAt": 90 }
+        },
+        {
+          "id": "gauge",
+          "type": "gui.display.gauge",
+          "x": 76,
+          "y": 4,
+          "options": {
+            "label": "Fullest filesystem",
+            "min": 0,
+            "max": 100,
+            "warnAt": 75,
+            "badAt": 90,
+            "unit": "%"
+          }
+        },
+        {
+          "id": "where",
+          "type": "gui.display.text",
+          "x": 76,
+          "y": 20,
+          "options": { "label": "Mounted at" }
+        },
+        {
+          "id": "note",
+          "type": "gui.input.text",
+          "x": 4,
+          "y": 22,
+          "options": {
+            "label": "Note",
+            "default": "",
+            "placeholder": "why you checked"
+          }
+        },
+        {
+          "id": "log",
+          "type": "core.log",
+          "x": 112,
+          "y": 4
+        }
+      ],
+      "wires": [
+        { "from": { "node": "refresh", "port": "action" }, "to": { "node": "disk", "port": "action" } },
+        { "from": { "node": "disk", "port": "action" }, "to": { "node": "gauge", "port": "action" } },
+        { "from": { "node": "disk", "port": "worstPercent" }, "to": { "node": "gauge", "port": "value" } },
+        { "from": { "node": "gauge", "port": "action" }, "to": { "node": "where", "port": "action" } },
+        { "from": { "node": "disk", "port": "worstPath" }, "to": { "node": "where", "port": "value" } },
+        { "from": { "node": "where", "port": "action" }, "to": { "node": "log", "port": "action" } },
+        { "from": { "node": "note", "port": "value" }, "to": { "node": "log", "port": "text" } }
+      ],
+      "notes": [],
+      "gui": {
+        "title": "Disk",
+        "w": 60,
+        "h": 20,
+        "elements": [
+          {
+            "id": "e-title",
+            "kind": "deco.heading",
+            "x": 2,
+            "y": 1,
+            "w": 54,
+            "h": 1,
+            "text": "Disk on pve"
+          },
+          {
+            "id": "e-gauge",
+            "kind": "gui.display.gauge",
+            "node": "gauge",
+            "x": 2,
+            "y": 3,
+            "w": 54,
+            "h": 4
+          },
+          {
+            "id": "e-where",
+            "kind": "gui.display.text",
+            "node": "where",
+            "x": 2,
+            "y": 8,
+            "w": 54,
+            "h": 3
+          },
+          {
+            "id": "e-note",
+            "kind": "gui.input.text",
+            "node": "note",
+            "x": 2,
+            "y": 12,
+            "w": 34,
+            "h": 3
+          },
+          {
+            "id": "e-refresh",
+            "kind": "gui.button",
+            "node": "refresh",
+            "x": 38,
+            "y": 12,
+            "w": 18,
+            "h": 3
+          }
+        ]
+      }
+    }
+  ]
+}

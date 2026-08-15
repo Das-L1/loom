@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "active": 0,
+  "workspaces": [
+    {
+      "id": "hook",
+      "title": "Hook",
+      "camX": 0,
+      "camY": 0,
+      "camZoom": 0,
+      "nodes": [
+        {
+          "id": "hook",
+          "type": "trigger.webhook",
+          "x": 4,
+          "y": 4,
+          "options": { "path": "/hooks/notify" }
+        },
+        {
+          "id": "line",
+          "type": "core.template",
+          "x": 52,
+          "y": 4,
+          "options": { "template": "webhook said: {body}" },
+          "dynIn": [
+            { "ID": "body", "Name": "body", "Desc": "Replaces {body} in the template.", "Types": ["any"] }
+          ]
+        },
+        {
+          "id": "log",
+          "type": "core.log",
+          "x": 104,
+          "y": 4
+        },
+        {
+          "id": "out",
+          "type": "core.output",
+          "x": 104,
+          "y": 22,
+          "options": { "name": "received" }
+        }
+      ],
+      "wires": [
+        { "from": { "node": "hook", "port": "action" }, "to": { "node": "log", "port": "action" } },
+        { "from": { "node": "hook", "port": "body" }, "to": { "node": "line", "port": "body" } },
+        { "from": { "node": "line", "port": "value" }, "to": { "node": "log", "port": "text" } },
+        { "from": { "node": "log", "port": "action" }, "to": { "node": "out", "port": "action" } },
+        { "from": { "node": "line", "port": "value" }, "to": { "node": "out", "port": "value" } }
+      ],
+      "notes": [
+        {
+          "id": "n1",
+          "text": "POST anything to :7777/hooks/notify and this graph runs with the body on its input.",
+          "x": 4,
+          "y": 28,
+          "w": 56,
+          "h": 4
+        }
+      ]
+    }
+  ]
+}
