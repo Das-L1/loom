@@ -215,6 +215,8 @@ func (m *Model) guiLayoutView(w, h int) string {
 			Live:     m.guiLive,
 			OffsetX:  m.guiScrollX,
 			OffsetY:  m.guiScrollY,
+			Tick:     m.frame,
+			Busy:     m.stillWaiting,
 		})
 	}
 
@@ -225,6 +227,23 @@ func (m *Model) guiLayoutView(w, h int) string {
 		buf.TextTrunc(2, h/2+2, "Widgets come from gui.* nodes on the graph.", hint, w-4)
 	}
 	return buf.String()
+}
+
+// stillWaiting reports that a node has not yet produced a value in the run
+// currently in flight, so its display should say so rather than show the answer
+// to the previous question.
+//
+// The statuses map is cleared when a run starts, so "no status yet" means "has
+// not run in this one" rather than "has never run".
+func (m *Model) stillWaiting(id graph.NodeID) bool {
+	if !m.running {
+		return false
+	}
+	switch m.statuses[id] {
+	case canvas.StatusOK, canvas.StatusFail:
+		return false
+	}
+	return true
 }
 
 // guiPropsView shows what the selected element is and how to change it.

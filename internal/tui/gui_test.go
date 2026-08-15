@@ -5,10 +5,12 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
+	"github.com/ludwig/loom/internal/canvas"
 	"github.com/ludwig/loom/internal/engine"
 	"github.com/ludwig/loom/internal/graph"
 	"github.com/ludwig/loom/internal/gui"
@@ -854,5 +856,57 @@ func TestTypingDoesNotTriggerEditorShortcuts(t *testing.T) {
 	}
 	if m.mode != ModeNormal {
 		t.Errorf("typing left the editor in %v", m.mode)
+	}
+}
+
+// Stage 3: a panel must repaint while a run is in flight, or a display that
+// updates during the run is updating something nobody is looking at.
+func TestPanelRepaintsDuringARun(t *testing.T) {
+	gui.SetCurrent(gui.NewState())
+	m := newTestModel(t, 100, 30)
+	m, _ = send(t, m, pressCtrlU())
+
+	display := addAndPlace(t, &m, "gui.display.text", 2, 2)
+	display.W, display.H = 60, 6
+	m.ws().Node(display.Node).Options["label"] = "Response"
+	m.ws().Node(display.Node).Options["busy"] = "Thinking"
+	gui.Current().Set(string(display.Node), "last time's answer")
+
+	// Mid-run: the node has not reported back yet.
+	m.running = true
+	m.statuses = map[graph.NodeID]canvas.Status{}
+	m.cache.dirty = true
+
+	out := m.View()
+	if !strings.Contains(out, "Thinking") {
+		t.Errorf("no progress shown during the run:\n%s", out)
+	}
+	if strings.Contains(out, "last time's answer") {
+		t.Error("the previous run's answer is still on screen")
+	}
+
+	// The frame ticker has to keep re-arming, or the animation freezes on
+	// whichever frame it happened to reach.
+	before := m.frame
+	next, cmd := send(t, m, tickMsg(time.Now()))
+	if cmd == nil {
+		t.Fatal("the frame ticker stopped while a run was in flight")
+	}
+	if next.frame == before {
+		t.Error("the frame counter did not advance")
+	}
+
+	// The value lands, and the display goes back to showing it.
+	next.statuses[display.Node] = canvas.StatusOK
+	gui.Current().Set(string(display.Node), "this time's answer")
+	next.running = false
+	next.cache.dirty = true
+
+	out = next.View()
+	if !strings.Contains(out, "this time's answer") {
+		t.Errorf("the arrived value is not shown:\n%s", out)
+	}
+	if strings.Contains(out, "Thinking") {
+		t.Error("still claiming to be working after the run finished")
 	}
 }

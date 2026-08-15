@@ -48,6 +48,53 @@ type Opts struct {
 	// Scroll offset, in layout cells. The GUI pans but does not zoom: a panel
 	// at 1:4 is unreadable, and sizes and positions must stay in one space.
 	OffsetX, OffsetY int
+
+	// Busy reports that a node has not yet produced its value in the run
+	// currently in flight, and Tick advances the animation that says so.
+	//
+	// This has to come from the runtime rather than from the graph. A graph
+	// cannot animate while it waits, because the engine runs one node at a
+	// time: a node that spins waiting for its neighbour would simply stop the
+	// neighbour from ever starting. Only the thing holding the frame loop can
+	// show that something is in progress.
+	Busy func(graph.NodeID) bool
+	Tick int
+}
+
+// waiting reports whether an element is showing a value that has not arrived.
+func (o Opts) waiting(e graph.GUIElement) bool {
+	return o.Busy != nil && e.Bound() && o.Busy(e.Node)
+}
+
+// spinnerFrames is a braille spinner: one cell wide in every terminal that can
+// draw it, and legible at small sizes where a slash-pipe spinner reads as noise.
+var spinnerFrames = []rune{'⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'}
+
+// spinner returns the current frame. The editor ticks at 33ms, which is far
+// faster than anything should visibly spin, so the counter is divided down.
+func spinner(tick int) string {
+	if tick < 0 {
+		tick = -tick
+	}
+	return string(spinnerFrames[(tick/3)%len(spinnerFrames)])
+}
+
+// dots cycles through "", ".", "..", "..." so a caption reads as waiting for
+// something rather than stuck on it.
+func dots(tick int) string {
+	if tick < 0 {
+		tick = -tick
+	}
+	return strings.Repeat(".", (tick/12)%4)
+}
+
+// busyLine is what a display shows instead of a value it is still waiting for.
+func (o Opts) busyLine(e graph.GUIElement) string {
+	word := o.Option(e, "busy").String()
+	if strings.TrimSpace(word) == "" {
+		word = "working"
+	}
+	return spinner(o.Tick) + " " + word + dots(o.Tick)
 }
 
 // Option reads a widget's setting from the node behind an element, falling back
@@ -265,6 +312,12 @@ func drawWidget(buf *canvas.Buffer, e graph.GUIElement, r canvas.Rect, st *State
 		return
 
 	case "gui.display.gauge":
+		if o.waiting(e) {
+			buf.Box(r, canvas.BorderRound, bs)
+			buf.TextTrunc(r.X+2, r.Y+1, captionOf(e, label), buf.Intern("gui.lbl", theme.Title), r.W-4)
+			right(buf, r, o.busyLine(e), buf.Intern("gui.busy", theme.Ghost))
+			return
+		}
 		m, _ := value.(map[string]any)
 		pct := registry.V(m["percent"]).Float() / 100
 		style := levelStyle(registry.V(m["level"]).String())
@@ -290,6 +343,12 @@ func drawWidget(buf *canvas.Buffer, e graph.GUIElement, r canvas.Rect, st *State
 		return
 
 	case "gui.display.status":
+		if o.waiting(e) {
+			buf.Box(r, canvas.BorderRound, bs)
+			buf.TextTrunc(r.X+2, r.Y+1, captionOf(e, label), buf.Intern("gui.lbl", theme.Title), r.W-4)
+			right(buf, r, o.busyLine(e), buf.Intern("gui.busy", theme.Ghost))
+			return
+		}
 		m, _ := value.(map[string]any)
 		text := registry.V(m["text"]).String()
 		style := levelStyle(registry.V(m["level"]).String())
@@ -329,6 +388,12 @@ func drawWidget(buf *canvas.Buffer, e graph.GUIElement, r canvas.Rect, st *State
 				top++
 				rows--
 			}
+			if o.waiting(e) {
+				// The previous run's answer must not sit there looking like
+				// this run's, so the box says what it is doing instead.
+				buf.TextTrunc(r.X+2, top, o.busyLine(e), buf.Intern("gui.busy", theme.Ghost), r.W-4)
+				return
+			}
 			if rows >= 2 {
 				st := buf.Intern("gui.val", theme.Title)
 				lines := wrapText(text, r.W-4, rows+1)
@@ -345,6 +410,9 @@ func drawWidget(buf *canvas.Buffer, e graph.GUIElement, r canvas.Rect, st *State
 			}
 		}
 
+		if o.waiting(e) {
+			text = o.busyLine(e)
+		}
 		if caption != "" {
 			buf.TextTrunc(r.X+2, r.Y+1, caption, buf.Intern("gui.lbl", theme.Title), r.W-4)
 			right(buf, r, text, buf.Intern("gui.val", theme.Title))
@@ -444,6 +512,15 @@ func ellipsise(line string, w int) string {
 	}
 	head, _ := cutToWidth(line, w-1)
 	return head + "…"
+}
+
+// captionOf is a display's heading: the node's label when it has one, and
+// whatever was typed on the element when it does not.
+func captionOf(e graph.GUIElement, label string) string {
+	if label != "" {
+		return label
+	}
+	return e.Text
 }
 
 // drawBar renders a proportion as a run of block characters.

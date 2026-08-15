@@ -36,6 +36,18 @@ func labelOption(def string) registry.Option {
 	return registry.Option{ID: "label", Name: "Label", Kind: registry.OptText, Default: def}
 }
 
+// busyOption is what a display says while it waits for its value.
+//
+// It has to be a setting rather than a fixed word because the wait means
+// something different each time: a model is "thinking", a backup is "copying",
+// a container is "starting". The animation itself comes from the renderer,
+// since the engine runs one node at a time and a graph cannot animate while it
+// blocks.
+func busyOption() registry.Option {
+	return registry.Option{ID: "busy", Name: "While Waiting", Kind: registry.OptText,
+		Default: "working", Desc: "Shown, with a spinner, until the value arrives."}
+}
+
 func init() {
 	// --- inputs: data sources fed by widgets -----------------------------
 
@@ -220,7 +232,7 @@ func init() {
 			action("action", "Action", "Executes this node."),
 			{ID: "value", Name: "Value", Types: []registry.PortType{registry.TypeAny}},
 		},
-		Options: []registry.Option{labelOption("")},
+		Options: []registry.Option{labelOption(""), busyOption()},
 		Outputs: []registry.Port{action("action", "Action", "Continues.")},
 		Run: func(rc registry.RunCtx) error {
 			v, err := rc.In("value")
@@ -245,6 +257,7 @@ func init() {
 			labelOption(""),
 			{ID: "unit", Name: "Unit", Kind: registry.OptText, Default: ""},
 			{ID: "decimals", Name: "Decimals", Kind: registry.OptInt, Default: 1},
+			busyOption(),
 		},
 		Outputs: []registry.Port{action("action", "Action", "Continues.")},
 		Run: func(rc registry.RunCtx) error {
@@ -277,6 +290,7 @@ func init() {
 			{ID: "warnAt", Name: "Amber Above %", Kind: registry.OptInt, Default: 75},
 			{ID: "badAt", Name: "Red Above %", Kind: registry.OptInt, Default: 90},
 			{ID: "unit", Name: "Unit", Kind: registry.OptText, Default: "%"},
+			busyOption(),
 		},
 		Outputs: []registry.Port{action("action", "Action", "Continues.")},
 		Run: func(rc registry.RunCtx) error {
@@ -317,6 +331,7 @@ func init() {
 			labelOption(""),
 			{ID: "okText", Name: "Text When OK", Kind: registry.OptText, Default: "OK"},
 			{ID: "badText", Name: "Text When Not", Kind: registry.OptText, Default: "Problem"},
+			busyOption(),
 		},
 		Outputs: []registry.Port{action("action", "Action", "Continues.")},
 		Run: func(rc registry.RunCtx) error {
