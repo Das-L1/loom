@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "active": 0,
+  "workspaces": [
+    {
+      "id": "report",
+      "title": "Report",
+      "camX": 0,
+      "camY": 0,
+      "camZoom": 0,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "core.trigger.manual",
+          "x": 4,
+          "y": 4
+        },
+        {
+          "id": "guests",
+          "type": "proxmox.guest.list",
+          "x": 4,
+          "y": 20,
+          "options": { "kind": "lxc" }
+        },
+        {
+          "id": "stopped",
+          "type": "core.filter",
+          "x": 40,
+          "y": 20,
+          "options": { "field": "status", "equals": "stopped" }
+        },
+        {
+          "id": "summary",
+          "type": "core.join",
+          "x": 40,
+          "y": 34,
+          "options": { "sep": " containers are stopped, of " }
+        },
+        {
+          "id": "report",
+          "type": "core.log",
+          "x": 76,
+          "y": 4
+        },
+        {
+          "id": "each",
+          "type": "core.foreach",
+          "x": 76,
+          "y": 20
+        },
+        {
+          "id": "name",
+          "type": "core.field",
+          "x": 112,
+          "y": 34,
+          "options": { "field": "name" }
+        },
+        {
+          "id": "line",
+          "type": "core.log",
+          "x": 112,
+          "y": 20
+        },
+        {
+          "id": "storage",
+          "type": "proxmox.storage.status",
+          "x": 4,
+          "y": 46
+        },
+        {
+          "id": "done",
+          "type": "core.log",
+          "x": 148,
+          "y": 4,
+          "consts": { "text": "── report complete" }
+        }
+      ],
+      "wires": [
+        { "from": { "node": "trigger", "port": "action" }, "to": { "node": "report", "port": "action" } },
+        { "from": { "node": "summary", "port": "value" }, "to": { "node": "report", "port": "text" } },
+        { "from": { "node": "stopped", "port": "count" }, "to": { "node": "summary", "port": "a" } },
+        { "from": { "node": "guests", "port": "count" }, "to": { "node": "summary", "port": "b" } },
+        { "from": { "node": "guests", "port": "guests" }, "to": { "node": "stopped", "port": "list" } },
+
+        { "from": { "node": "report", "port": "action" }, "to": { "node": "each", "port": "action" } },
+        { "from": { "node": "stopped", "port": "list" }, "to": { "node": "each", "port": "list" } },
+        { "from": { "node": "each", "port": "loop" }, "to": { "node": "line", "port": "action" } },
+        { "from": { "node": "each", "port": "item" }, "to": { "node": "name", "port": "object" } },
+        { "from": { "node": "name", "port": "value" }, "to": { "node": "line", "port": "text" } },
+        { "from": { "node": "each", "port": "done" }, "to": { "node": "done", "port": "action" } }
+      ],
+      "notes": [
+        {
+          "id": "n1",
+          "text": "Read-only homelab report: lists containers, filters the stopped ones, names them.",
+          "x": 4,
+          "y": 60,
+          "w": 60,
+          "h": 4
+        }
+      ]
+    }
+  ]
+}

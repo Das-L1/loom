@@ -1,0 +1,27 @@
+[Unit]
+Description=Loom — run homelab graphs on their triggers
+Documentation=file:/root/loom/README.md
+After=network-online.target pve-guests.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/loom serve -dir /etc/loom/graphs -listen :7777
+Restart=on-failure
+RestartSec=10s
+
+# Secrets referenced by graphs as env:NAME come from here, so a graph file
+# stays shareable and the credentials stay on the host.
+EnvironmentFile=-/etc/loom/env
+
+# Graphs drive Proxmox through pct and qm, which need root on the node.
+User=root
+WorkingDirectory=/root
+
+# Journald carries the run log; the audit trail is written separately by the
+# engine and is the record that matters after the fact.
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

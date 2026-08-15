@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "active": 0,
+  "workspaces": [
+    {
+      "id": "snapcycle",
+      "title": "Snapshot Cycle",
+      "camX": 0,
+      "camY": 0,
+      "camZoom": 0,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "core.trigger.manual",
+          "x": 4,
+          "y": 4
+        },
+        {
+          "id": "start",
+          "type": "proxmox.guest.start",
+          "x": 40,
+          "y": 4,
+          "options": { "kind": "lxc", "vmid": "beammp" }
+        },
+        {
+          "id": "settle",
+          "type": "core.delay",
+          "x": 76,
+          "y": 4,
+          "options": { "seconds": 5 }
+        },
+        {
+          "id": "snap",
+          "type": "proxmox.snapshot.create",
+          "x": 112,
+          "y": 4,
+          "options": {
+            "kind": "lxc",
+            "vmid": "beammp",
+            "name": "loom-verify",
+            "description": "created by loom end-to-end verification"
+          }
+        },
+        {
+          "id": "status",
+          "type": "proxmox.guest.status",
+          "x": 112,
+          "y": 26,
+          "options": { "kind": "lxc", "vmid": "beammp" }
+        },
+        {
+          "id": "report",
+          "type": "core.log",
+          "x": 148,
+          "y": 4
+        },
+        {
+          "id": "stop",
+          "type": "proxmox.guest.stop",
+          "x": 184,
+          "y": 4,
+          "options": { "kind": "lxc", "vmid": "beammp" }
+        },
+        {
+          "id": "cleanup",
+          "type": "proxmox.snapshot.delete",
+          "x": 220,
+          "y": 4,
+          "options": { "kind": "lxc", "vmid": "beammp", "name": "loom-verify" }
+        },
+        {
+          "id": "done",
+          "type": "core.log",
+          "x": 256,
+          "y": 4,
+          "consts": { "text": "── snapshot cycle complete, container returned to stopped" }
+        }
+      ],
+      "wires": [
+        { "from": { "node": "trigger", "port": "action" }, "to": { "node": "start", "port": "action" } },
+        { "from": { "node": "start", "port": "action" }, "to": { "node": "settle", "port": "action" } },
+        { "from": { "node": "settle", "port": "action" }, "to": { "node": "snap", "port": "action" } },
+        { "from": { "node": "snap", "port": "action" }, "to": { "node": "report", "port": "action" } },
+        { "from": { "node": "status", "port": "status" }, "to": { "node": "report", "port": "text" } },
+        { "from": { "node": "report", "port": "action" }, "to": { "node": "stop", "port": "action" } },
+        { "from": { "node": "stop", "port": "action" }, "to": { "node": "cleanup", "port": "action" } },
+        { "from": { "node": "cleanup", "port": "action" }, "to": { "node": "done", "port": "action" } }
+      ],
+      "notes": [
+        {
+          "id": "n1",
+          "text": "Mutating verification against the stopped beammp container: start, snapshot, stop, remove the snapshot. Leaves the host exactly as it was found.",
+          "x": 4,
+          "y": 40,
+          "w": 70,
+          "h": 4
+        }
+      ]
+    }
+  ]
+}

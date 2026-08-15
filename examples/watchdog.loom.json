@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "active": 0,
+  "workspaces": [
+    {
+      "id": "watchdog",
+      "title": "Watchdog",
+      "camX": 0,
+      "camY": 0,
+      "camZoom": 0,
+      "nodes": [
+        {
+          "id": "every",
+          "type": "trigger.schedule",
+          "x": 4,
+          "y": 4,
+          "options": { "mode": "interval", "seconds": 5 }
+        },
+        {
+          "id": "disk",
+          "type": "sys.disk",
+          "x": 44,
+          "y": 4,
+          "options": { "warnAt": 90 }
+        },
+        {
+          "id": "host",
+          "type": "proxmox.host.status",
+          "x": 44,
+          "y": 34
+        },
+        {
+          "id": "line",
+          "type": "core.template",
+          "x": 96,
+          "y": 20,
+          "options": {
+            "template": "disk {pct}% on {path} · {host}"
+          },
+          "dynIn": [
+            { "ID": "pct", "Name": "pct", "Desc": "Replaces {pct} in the template.", "Types": ["any"] },
+            { "ID": "path", "Name": "path", "Desc": "Replaces {path} in the template.", "Types": ["any"] },
+            { "ID": "host", "Name": "host", "Desc": "Replaces {host} in the template.", "Types": ["any"] }
+          ]
+        },
+        {
+          "id": "log",
+          "type": "core.log",
+          "x": 148,
+          "y": 4
+        },
+        {
+          "id": "report",
+          "type": "core.output",
+          "x": 148,
+          "y": 22,
+          "options": { "name": "health" }
+        }
+      ],
+      "wires": [
+        { "from": { "node": "every", "port": "action" }, "to": { "node": "disk", "port": "action" } },
+        { "from": { "node": "disk", "port": "action" }, "to": { "node": "log", "port": "action" } },
+
+        { "from": { "node": "disk", "port": "worstPercent" }, "to": { "node": "line", "port": "pct" } },
+        { "from": { "node": "disk", "port": "worstPath" }, "to": { "node": "line", "port": "path" } },
+        { "from": { "node": "host", "port": "summary" }, "to": { "node": "line", "port": "host" } },
+
+        { "from": { "node": "line", "port": "value" }, "to": { "node": "log", "port": "text" } },
+        { "from": { "node": "log", "port": "action" }, "to": { "node": "report", "port": "action" } },
+        { "from": { "node": "line", "port": "value" }, "to": { "node": "report", "port": "value" } }
+      ],
+      "notes": [
+        {
+          "id": "n1",
+          "text": "Runs itself. Under loom serve the schedule trigger fires on its own interval; pressing r in the editor fires it once so it can be tried first.",
+          "x": 4,
+          "y": 40,
+          "w": 60,
+          "h": 5
+        }
+      ]
+    }
+  ]
+}

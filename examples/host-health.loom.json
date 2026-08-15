@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "active": 0,
+  "workspaces": [
+    {
+      "id": "hosthealth",
+      "title": "Health",
+      "camX": 0,
+      "camY": 0,
+      "camZoom": 0,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "core.trigger.manual",
+          "x": 4,
+          "y": 4
+        },
+        {
+          "id": "host",
+          "type": "proxmox.host.status",
+          "x": 4,
+          "y": 22
+        },
+        {
+          "id": "ollama",
+          "type": "proxmox.guest.info",
+          "x": 4,
+          "y": 46,
+          "options": { "vmid": "ollama" }
+        },
+        {
+          "id": "line",
+          "type": "core.template",
+          "x": 52,
+          "y": 20,
+          "options": {
+            "template": "host {load} · mem {mem}% · ollama {octl} using {omem} ({ocpu}% cpu)"
+          },
+          "dynIn": [
+            { "ID": "load", "Name": "load", "Desc": "Replaces {load} in the template.", "Types": ["any"] },
+            { "ID": "mem", "Name": "mem", "Desc": "Replaces {mem} in the template.", "Types": ["any"] },
+            { "ID": "octl", "Name": "octl", "Desc": "Replaces {octl} in the template.", "Types": ["any"] },
+            { "ID": "omem", "Name": "omem", "Desc": "Replaces {omem} in the template.", "Types": ["any"] },
+            { "ID": "ocpu", "Name": "ocpu", "Desc": "Replaces {ocpu} in the template.", "Types": ["any"] }
+          ]
+        },
+        {
+          "id": "report",
+          "type": "core.log",
+          "x": 108,
+          "y": 4
+        },
+        {
+          "id": "outHealth",
+          "type": "core.output",
+          "x": 108,
+          "y": 22,
+          "options": { "name": "health" }
+        },
+        {
+          "id": "outHostSummary",
+          "type": "core.output",
+          "x": 108,
+          "y": 40,
+          "options": { "name": "host" }
+        },
+        {
+          "id": "outGuestSummary",
+          "type": "core.output",
+          "x": 108,
+          "y": 58,
+          "options": { "name": "ollama" }
+        }
+      ],
+      "wires": [
+        { "from": { "node": "trigger", "port": "action" }, "to": { "node": "report", "port": "action" } },
+        { "from": { "node": "line", "port": "value" }, "to": { "node": "report", "port": "text" } },
+
+        { "from": { "node": "host", "port": "load" }, "to": { "node": "line", "port": "load" } },
+        { "from": { "node": "host", "port": "memPercent" }, "to": { "node": "line", "port": "mem" } },
+        { "from": { "node": "ollama", "port": "status" }, "to": { "node": "line", "port": "octl" } },
+        { "from": { "node": "ollama", "port": "memSummary" }, "to": { "node": "line", "port": "omem" } },
+        { "from": { "node": "ollama", "port": "cpuPercent" }, "to": { "node": "line", "port": "ocpu" } },
+
+        { "from": { "node": "report", "port": "action" }, "to": { "node": "outHealth", "port": "action" } },
+        { "from": { "node": "line", "port": "value" }, "to": { "node": "outHealth", "port": "value" } },
+
+        { "from": { "node": "outHealth", "port": "action" }, "to": { "node": "outHostSummary", "port": "action" } },
+        { "from": { "node": "host", "port": "summary" }, "to": { "node": "outHostSummary", "port": "value" } },
+
+        { "from": { "node": "outHostSummary", "port": "action" }, "to": { "node": "outGuestSummary", "port": "action" } },
+        { "from": { "node": "ollama", "port": "summary" }, "to": { "node": "outGuestSummary", "port": "value" } }
+      ],
+      "notes": [
+        {
+          "id": "n1",
+          "text": "Exercises the newer read-only nodes: Host Status, Guest Info and Template, whose ports come from the placeholders in its text.",
+          "x": 4,
+          "y": 70,
+          "w": 70,
+          "h": 4
+        }
+      ]
+    }
+  ]
+}

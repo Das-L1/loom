@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "active": 0,
+  "workspaces": [
+    {
+      "id": "filter",
+      "title": "Filter",
+      "camX": 0,
+      "camY": 0,
+      "camZoom": 0,
+      "nodes": [
+        {
+          "id": "start",
+          "type": "core.trigger.manual",
+          "x": 4,
+          "y": 8
+        },
+        {
+          "id": "stdin",
+          "type": "io.stdin",
+          "x": 4,
+          "y": 22,
+          "options": { "trim": true }
+        },
+        {
+          "id": "ask",
+          "type": "ai.prompt",
+          "x": 44,
+          "y": 8,
+          "options": {
+            "base": "",
+            "model": "gemma4:e4b",
+            "prompt": "",
+            "system": "Answer in one short sentence."
+          }
+        },
+        {
+          "id": "out",
+          "type": "io.stdout",
+          "x": 88,
+          "y": 8,
+          "options": { "format": "text", "newline": true }
+        }
+      ],
+      "wires": [
+        { "from": { "node": "start", "port": "action" }, "to": { "node": "ask", "port": "action" } },
+        { "from": { "node": "stdin", "port": "text" }, "to": { "node": "ask", "port": "prompt" } },
+        { "from": { "node": "ask", "port": "action" }, "to": { "node": "out", "port": "action" } },
+        { "from": { "node": "ask", "port": "response" }, "to": { "node": "out", "port": "value" } }
+      ],
+      "notes": [
+        {
+          "id": "n1",
+          "text": "A filter, not a panel. Compile it with `loom build`, then:\n\n  echo \"why is the sky blue?\" | ./ai-filter\n\nstdin becomes the prompt, the answer goes to stdout, and\nprogress goes to stderr so a pipe carries only the answer.",
+          "x": 4,
+          "y": 36,
+          "w": 60,
+          "h": 9
+        }
+      ]
+    }
+  ]
+}

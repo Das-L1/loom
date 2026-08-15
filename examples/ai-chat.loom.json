@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "workspaces": [
+    {
+      "id": "aHGB4Rjr1j",
+      "title": "Main",
+      "nodes": [
+        {
+          "id": "c7aQmuRb",
+          "type": "ai.prompt",
+          "x": 252,
+          "y": 30,
+          "z": 74,
+          "options": {
+            "base": "",
+            "model": "gemma4:e4b",
+            "prompt": "",
+            "system": ""
+          }
+        },
+        {
+          "id": "99akB1IK",
+          "type": "gui.button",
+          "x": 196,
+          "y": 26,
+          "z": 78,
+          "options": {
+            "confirm": false,
+            "label": "Send",
+            "style": "accent"
+          }
+        },
+        {
+          "id": "6dBF8Xiz",
+          "type": "gui.input.text",
+          "x": 196,
+          "y": 32,
+          "z": 79,
+          "options": {
+            "default": "",
+            "label": "Message",
+            "placeholder": "ask something"
+          }
+        },
+        {
+          "id": "LAtoHIkP",
+          "type": "gui.display.text",
+          "x": 296,
+          "y": 30,
+          "z": 75,
+          "options": {
+            "label": "Response",
+            "busy": "Thinking"
+          }
+        }
+      ],
+      "wires": [
+        {
+          "from": {
+            "node": "6dBF8Xiz",
+            "port": "value"
+          },
+          "to": {
+            "node": "c7aQmuRb",
+            "port": "prompt"
+          }
+        },
+        {
+          "from": {
+            "node": "c7aQmuRb",
+            "port": "action"
+          },
+          "to": {
+            "node": "LAtoHIkP",
+            "port": "action"
+          }
+        },
+        {
+          "from": {
+            "node": "c7aQmuRb",
+            "port": "response"
+          },
+          "to": {
+            "node": "LAtoHIkP",
+            "port": "value"
+          }
+        },
+        {
+          "from": {
+            "node": "99akB1IK",
+            "port": "action"
+          },
+          "to": {
+            "node": "c7aQmuRb",
+            "port": "action"
+          }
+        }
+      ],
+      "gui": {
+        "title": "Main",
+        "w": 64,
+        "h": 24,
+        "elements": [
+          {
+            "id": "5yk8pHdH",
+            "kind": "gui.button",
+            "node": "99akB1IK",
+            "x": 82,
+            "y": 19,
+            "w": 20,
+            "h": 3
+          },
+          {
+            "id": "dEI11u3K",
+            "kind": "gui.display.text",
+            "node": "LAtoHIkP",
+            "x": 24,
+            "y": 6,
+            "w": 78,
+            "h": 13
+          },
+          {
+            "id": "tXeV21Jo",
+            "kind": "gui.input.text",
+            "node": "6dBF8Xiz",
+            "x": 23,
+            "y": 19,
+            "w": 58,
+            "h": 3
+          }
+        ]
+      },
+      "camX": 137,
+      "camY": -9,
+      "camZoom": 1
+    }
+  ],
+  "active": 0
+}

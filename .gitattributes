@@ -1,0 +1,9 @@
+# The source is edited on Windows and runs on Linux, so line endings are pinned
+# rather than left to each machine's default. A CRLF in scripts/sync.sh reaches
+# the build container as a literal carriage return and bash fails on a line it
+# prints back looking correct.
+* text=auto eol=lf
+
+# Graphs are read by the editor, not by a diff tool, but keeping them LF means a
+# file saved on the host and one saved here compare equal.
+*.json text eol=lf

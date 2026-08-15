@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "active": 0,
+  "workspaces": [
+    {
+      "id": "mqttalert",
+      "title": "Alert",
+      "camX": 0,
+      "camY": 0,
+      "camZoom": 0,
+      "nodes": [
+        {
+          "id": "sub",
+          "type": "trigger.mqtt",
+          "x": 4,
+          "y": 4,
+          "options": { "topic": "loom/alert" }
+        },
+        {
+          "id": "line",
+          "type": "core.template",
+          "x": 52,
+          "y": 4,
+          "options": { "template": "{topic}: {payload}" },
+          "dynIn": [
+            { "ID": "topic", "Name": "topic", "Desc": "Replaces {topic} in the template.", "Types": ["any"] },
+            { "ID": "payload", "Name": "payload", "Desc": "Replaces {payload} in the template.", "Types": ["any"] }
+          ]
+        },
+        {
+          "id": "push",
+          "type": "net.gotify",
+          "x": 104,
+          "y": 4,
+          "options": {
+            "title": "Homelab alert",
+            "priority": 5,
+            "token": "env:GOTIFY_TOKEN"
+          }
+        },
+        {
+          "id": "out",
+          "type": "core.output",
+          "x": 156,
+          "y": 4,
+          "options": { "name": "notified" }
+        }
+      ],
+      "wires": [
+        { "from": { "node": "sub", "port": "action" }, "to": { "node": "push", "port": "action" } },
+        { "from": { "node": "sub", "port": "topic" }, "to": { "node": "line", "port": "topic" } },
+        { "from": { "node": "sub", "port": "payload" }, "to": { "node": "line", "port": "payload" } },
+        { "from": { "node": "line", "port": "value" }, "to": { "node": "push", "port": "message" } },
+        { "from": { "node": "push", "port": "action" }, "to": { "node": "out", "port": "action" } },
+        { "from": { "node": "line", "port": "value" }, "to": { "node": "out", "port": "value" } }
+      ],
+      "notes": [
+        {
+          "id": "n1",
+          "text": "Anything published to loom/alert becomes a push notification. The Gotify token is a reference, so this file can be shared as it is.",
+          "x": 4,
+          "y": 26,
+          "w": 62,
+          "h": 5
+        }
+      ]
+    }
+  ]
+}

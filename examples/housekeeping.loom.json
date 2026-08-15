@@ -1,0 +1,324 @@
+{
+  "version": 1,
+  "active": 0,
+  "workspaces": [
+    {
+      "id": "housekeeping",
+      "title": "Housekeeping",
+      "camX": 0,
+      "camY": 0,
+      "camZoom": 0,
+      "nodes": [
+        {
+          "id": "trigger",
+          "type": "core.trigger.manual",
+          "x": 4,
+          "y": 4
+        },
+        {
+          "id": "now",
+          "type": "core.now",
+          "x": 4,
+          "y": 22
+        },
+        {
+          "id": "disk",
+          "type": "sys.disk",
+          "x": 4,
+          "y": 44
+        },
+        {
+          "id": "line",
+          "type": "core.template",
+          "x": 44,
+          "y": 22,
+          "options": {
+            "template": "{stamp} \u00b7 disk {pct}% on {path}"
+          },
+          "dynIn": [
+            {
+              "ID": "pct",
+              "Name": "pct",
+              "Desc": "Replaces {pct} in the template.",
+              "Types": [
+                "any"
+              ]
+            },
+            {
+              "ID": "path",
+              "Name": "path",
+              "Desc": "Replaces {path} in the template.",
+              "Types": [
+                "any"
+              ]
+            },
+            {
+              "ID": "stamp",
+              "Name": "stamp",
+              "Desc": "Replaces {stamp} in the template.",
+              "Types": [
+                "any"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "write",
+          "type": "file.append",
+          "x": 92,
+          "y": 4,
+          "options": {
+            "path": "/tmp/loom-housekeeping.log",
+            "newline": true
+          }
+        },
+        {
+          "id": "glob",
+          "type": "file.glob",
+          "x": 92,
+          "y": 26,
+          "options": {
+            "pattern": "/tmp/loom-*.log"
+          }
+        },
+        {
+          "id": "ping",
+          "type": "net.ping",
+          "x": 92,
+          "y": 48,
+          "options": {
+            "host": "1.1.1.1",
+            "count": 2
+          }
+        },
+        {
+          "id": "stats",
+          "type": "docker.stats",
+          "x": 140,
+          "y": 48,
+          "options": {
+            "container": "mosquitto"
+          }
+        },
+        {
+          "id": "outReport",
+          "type": "core.output",
+          "x": 190,
+          "y": 4,
+          "options": {
+            "name": "report"
+          }
+        },
+        {
+          "id": "outFiles",
+          "type": "core.output",
+          "x": 190,
+          "y": 22,
+          "options": {
+            "name": "logFiles"
+          }
+        },
+        {
+          "id": "outPing",
+          "type": "core.output",
+          "x": 190,
+          "y": 40,
+          "options": {
+            "name": "gatewayMs"
+          }
+        },
+        {
+          "id": "outMem",
+          "type": "core.output",
+          "x": 190,
+          "y": 58,
+          "options": {
+            "name": "mosquittoMemory"
+          }
+        }
+      ],
+      "wires": [
+        {
+          "from": {
+            "node": "trigger",
+            "port": "action"
+          },
+          "to": {
+            "node": "disk",
+            "port": "action"
+          }
+        },
+        {
+          "from": {
+            "node": "disk",
+            "port": "action"
+          },
+          "to": {
+            "node": "write",
+            "port": "action"
+          }
+        },
+        {
+          "from": {
+            "node": "now",
+            "port": "stamp"
+          },
+          "to": {
+            "node": "line",
+            "port": "stamp"
+          }
+        },
+        {
+          "from": {
+            "node": "disk",
+            "port": "worstPercent"
+          },
+          "to": {
+            "node": "line",
+            "port": "pct"
+          }
+        },
+        {
+          "from": {
+            "node": "disk",
+            "port": "worstPath"
+          },
+          "to": {
+            "node": "line",
+            "port": "path"
+          }
+        },
+        {
+          "from": {
+            "node": "line",
+            "port": "value"
+          },
+          "to": {
+            "node": "write",
+            "port": "text"
+          }
+        },
+        {
+          "from": {
+            "node": "write",
+            "port": "action"
+          },
+          "to": {
+            "node": "glob",
+            "port": "action"
+          }
+        },
+        {
+          "from": {
+            "node": "glob",
+            "port": "action"
+          },
+          "to": {
+            "node": "ping",
+            "port": "action"
+          }
+        },
+        {
+          "from": {
+            "node": "ping",
+            "port": "up"
+          },
+          "to": {
+            "node": "stats",
+            "port": "action"
+          }
+        },
+        {
+          "from": {
+            "node": "stats",
+            "port": "action"
+          },
+          "to": {
+            "node": "outReport",
+            "port": "action"
+          }
+        },
+        {
+          "from": {
+            "node": "line",
+            "port": "value"
+          },
+          "to": {
+            "node": "outReport",
+            "port": "value"
+          }
+        },
+        {
+          "from": {
+            "node": "outReport",
+            "port": "action"
+          },
+          "to": {
+            "node": "outFiles",
+            "port": "action"
+          }
+        },
+        {
+          "from": {
+            "node": "glob",
+            "port": "count"
+          },
+          "to": {
+            "node": "outFiles",
+            "port": "value"
+          }
+        },
+        {
+          "from": {
+            "node": "outFiles",
+            "port": "action"
+          },
+          "to": {
+            "node": "outPing",
+            "port": "action"
+          }
+        },
+        {
+          "from": {
+            "node": "ping",
+            "port": "avgMs"
+          },
+          "to": {
+            "node": "outPing",
+            "port": "value"
+          }
+        },
+        {
+          "from": {
+            "node": "outPing",
+            "port": "action"
+          },
+          "to": {
+            "node": "outMem",
+            "port": "action"
+          }
+        },
+        {
+          "from": {
+            "node": "stats",
+            "port": "memUsage"
+          },
+          "to": {
+            "node": "outMem",
+            "port": "value"
+          }
+        }
+      ],
+      "notes": [
+        {
+          "id": "n1",
+          "text": "Exercises the file, network, time and container nodes together: time and disk into a line, appended to a log, the logs counted, the gateway pinged, and the broker's memory read.",
+          "x": 4,
+          "y": 66,
+          "w": 62,
+          "h": 6
+        }
+      ]
+    }
+  ]
+}
