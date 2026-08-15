@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/ludwig/loom/internal/graph"
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/graph"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 // Severity separates what stops a run from what merely deserves saying.

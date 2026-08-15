@@ -1,2 +1,0 @@
-#!/usr/bin/env bash
-bash scripts/sync.sh "go vet ./... && echo VET_OK; go test ./internal/... 2>&1 | grep -Ev 'no test files' || true; CGO_ENABLED=0 go build -o /root/loom/loom ./cmd/loom && echo BUILT" && ssh -o BatchMode=yes root@192.168.178.85 'export PATH=$PATH:/usr/sbin:/sbin; pkill -f "/usr/local/bin/loom" 2>/dev/null; sleep 1; pct pull 106 /root/loom/loom /usr/local/bin/loom.new && chmod +x /usr/local/bin/loom.new && mv -f /usr/local/bin/loom.new /usr/local/bin/loom && echo deployed'

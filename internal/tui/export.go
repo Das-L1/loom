@@ -6,8 +6,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/ludwig/loom/internal/bundle"
-	"github.com/ludwig/loom/internal/engine"
+	"github.com/Das-L1/loom/internal/bundle"
+	"github.com/Das-L1/loom/internal/engine"
 )
 
 // exported reports the outcome of an export back into Update.

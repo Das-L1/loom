@@ -3,7 +3,7 @@ package core
 import (
 	"testing"
 
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 func TestTemplateFields(t *testing.T) {

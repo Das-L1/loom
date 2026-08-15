@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/ludwig/loom/internal/graph"
+	"github.com/Das-L1/loom/internal/graph"
 )
 
 // Build writes a standalone executable for doc.

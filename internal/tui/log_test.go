@@ -10,7 +10,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/ludwig/loom/internal/engine"
+	"github.com/Das-L1/loom/internal/engine"
 )
 
 // feed puts a representative run through the log, the way the engine would.

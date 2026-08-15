@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ludwig/loom/internal/engine"
-	"github.com/ludwig/loom/internal/graph"
-	"github.com/ludwig/loom/internal/probe"
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/engine"
+	"github.com/Das-L1/loom/internal/graph"
+	"github.com/Das-L1/loom/internal/probe"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 // runGraph executes a graph without opening the editor.

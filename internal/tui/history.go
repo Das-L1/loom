@@ -3,7 +3,7 @@ package tui
 import (
 	"bytes"
 
-	"github.com/ludwig/loom/internal/graph"
+	"github.com/Das-L1/loom/internal/graph"
 )
 
 // historyLimit bounds how far back undo reaches. Fifty edits is more than a

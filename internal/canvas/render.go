@@ -6,9 +6,9 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/ludwig/loom/internal/graph"
-	"github.com/ludwig/loom/internal/registry"
-	"github.com/ludwig/loom/internal/theme"
+	"github.com/Das-L1/loom/internal/graph"
+	"github.com/Das-L1/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/theme"
 )
 
 // Status is a node's state within the current run.

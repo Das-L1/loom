@@ -11,14 +11,14 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/ludwig/loom/internal/bundle"
-	"github.com/ludwig/loom/internal/canvas"
-	"github.com/ludwig/loom/internal/engine"
-	"github.com/ludwig/loom/internal/graph"
-	"github.com/ludwig/loom/internal/gui"
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/bundle"
+	"github.com/Das-L1/loom/internal/canvas"
+	"github.com/Das-L1/loom/internal/engine"
+	"github.com/Das-L1/loom/internal/graph"
+	"github.com/Das-L1/loom/internal/gui"
+	"github.com/Das-L1/loom/internal/registry"
 
-	guinodes "github.com/ludwig/loom/internal/nodes/gui"
+	guinodes "github.com/Das-L1/loom/internal/nodes/gui"
 )
 
 func pressCtrlU() tea.KeyMsg { return tea.KeyMsg{Type: tea.KeyCtrlU} }

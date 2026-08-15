@@ -3,8 +3,8 @@ package canvas
 import (
 	"github.com/mattn/go-runewidth"
 
-	"github.com/ludwig/loom/internal/graph"
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/graph"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 // Node box geometry, in world units. At zoom level 0 one world unit is one

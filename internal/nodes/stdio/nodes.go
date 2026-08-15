@@ -16,7 +16,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 // Category groups these in the palette.

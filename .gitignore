@@ -13,3 +13,12 @@
 # Graphs written while trying things out. Examples belong in examples/.
 /graph.loom.json
 /test
+
+# Release archives built by scripts/release.sh.
+/dist/
+
+# Local Claude Code settings: machine-specific, and they record host addresses.
+.claude/
+
+# The original project brief: personal notes, not part of the release.
+/idee.md

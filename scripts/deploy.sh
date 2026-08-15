@@ -10,8 +10,8 @@
 # success when they differ.
 set -euo pipefail
 
-HOST=${LOOM_HOST:-root@192.168.178.85}
-CTID=${LOOM_CTID:-106}
+HOST=${LOOM_HOST:?set LOOM_HOST, e.g. root@build-host}
+CTID=${LOOM_CTID:?set LOOM_CTID, the LXC id}
 DEST=/root/loom
 TARGET=${LOOM_TARGET:-/usr/local/bin/loom}
 

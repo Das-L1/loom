@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	dk "github.com/ludwig/loom/internal/drivers/docker"
-	"github.com/ludwig/loom/internal/registry"
+	dk "github.com/Das-L1/loom/internal/drivers/docker"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 func action(id, name, desc string) registry.Port {

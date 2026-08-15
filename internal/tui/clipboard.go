@@ -3,8 +3,8 @@ package tui
 import (
 	"fmt"
 
-	"github.com/ludwig/loom/internal/graph"
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/graph"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 // Grid the canvas snaps to, in world units. X is coarser than Y because nodes

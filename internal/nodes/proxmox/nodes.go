@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"strings"
 
-	px "github.com/ludwig/loom/internal/drivers/proxmox"
-	"github.com/ludwig/loom/internal/registry"
+	px "github.com/Das-L1/loom/internal/drivers/proxmox"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 func action(id, name, desc string) registry.Port {

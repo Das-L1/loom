@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	sc "github.com/ludwig/loom/internal/drivers/script"
-	"github.com/ludwig/loom/internal/registry"
+	sc "github.com/Das-L1/loom/internal/drivers/script"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 func action(id, name, desc string) registry.Port {

@@ -9,10 +9,10 @@ import (
 	"os"
 	"strings"
 
-	"github.com/ludwig/loom/internal/drivers/hostexec"
-	"github.com/ludwig/loom/internal/drivers/ollama"
-	"github.com/ludwig/loom/internal/probe"
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/drivers/hostexec"
+	"github.com/Das-L1/loom/internal/drivers/ollama"
+	"github.com/Das-L1/loom/internal/probe"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 func action(id, name, desc string) registry.Port {

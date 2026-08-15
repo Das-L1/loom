@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ludwig/loom/internal/graph"
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/graph"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 // order records the sequence nodes actually executed in, which is the thing

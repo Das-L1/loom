@@ -1,31 +1,100 @@
 # Loom
 
-A terminal node editor for homelab infrastructure, built with Bubble Tea.
+A terminal node editor for infrastructure automation, built with Bubble Tea.
 
-Loom scans the host it runs on, works out what infrastructure is actually there,
-and loads the node packs that match. On the `pve` node it finds Proxmox, the
-Docker daemon inside ct107, the Mosquitto broker, Home Assistant, the Ollama
-server in ct100 and the RTX 3060 — and enables the corresponding nodes. Nodes
-whose requirements are missing stay visible but greyed, so the palette shows
-what the host *could* do, not just what it can.
+Loom scans the host it runs on, works out what infrastructure is actually there
+— Proxmox, a Docker daemon, an MQTT broker, Home Assistant, an Ollama server, a
+GPU — and enables the node packs that match. Nodes whose requirements are
+missing stay visible but greyed, so the palette shows what the host *could* do,
+not only what it can.
+
+Graphs run against the real machine. They can also be compiled into a single
+standalone executable, with an optional GUI, that runs anywhere the binary does.
 
 ```
 loom [file]              open the editor on a graph (default graph.loom.json)
 loom run [flags] <file>  execute a graph headlessly, for cron or a timer
 loom serve [flags]       run graphs unattended, honouring their triggers
+loom build [flags] file  compile a graph into a standalone executable
 loom validate <file>     check a graph without running it
-loom probe               print what this host provides
+loom docs [-o file]      write a reference for every node
+loom probe [-choices]    print what this host provides
 loom help
-
-run flags:
-  -node <id>   start from a specific node instead of the graph's trigger
-  -json        print the run's results as JSON on stdout, progress on stderr
-
-serve flags:
-  -dir <path>  directory of graphs to watch (default /etc/loom/graphs)
-  -listen      address for webhook triggers (default :7777), empty disables HTTP
-  -once        exit after the first trigger fires, for testing
 ```
+
+## Install
+
+Loom is a single static binary with no runtime dependencies.
+
+```console
+$ ./install.sh
+```
+
+The installer builds from source if Go 1.24 or newer is available, or installs
+the binary beside it if you are running from a release archive. It installs to
+`/usr/local/bin` when it can write there and `~/.local/bin` otherwise, and tells
+you which it chose.
+
+To build by hand:
+
+```console
+$ go build -o loom ./cmd/loom
+```
+
+Linux, macOS and Windows are supported; the capability probe finds the most on
+Linux, since that is where the infrastructure it looks for usually lives.
+
+## Two surfaces
+
+A graph is drawn on the **canvas**: nodes wired by control and data. Press
+`ctrl+u` and it also gets a **panel** — a second surface where `gui.*` nodes on
+the graph become widgets someone can use.
+
+```
+╭ Disk ────────────────────────────────────────────────╮
+│ Fullest filesystem                                5% │
+│ ███░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
+╰──────────────────────────────────────────────────────╯
+╭────────────────────────────────╮  ┏━━━━━━━━━━━━━━━━┓
+│ Note              weekly check │  ┃   ▸ Refresh    ┃
+╰────────────────────────────────╯  ┗━━━━━━━━━━━━━━━━┛
+```
+
+Placing `gui.input.slider` on the canvas and wiring its output into your logic
+is what makes the widget mean something; the panel is only where you decide
+where it sits. `ctrl+e` switches between arranging the panel and using it.
+
+While a run is in flight, a display still waiting for its value shows a spinner
+and its caption rather than the previous run's answer, which would otherwise sit
+there looking like this one's.
+
+## Compiling a graph
+
+`ctrl+p` in the editor, or `loom build`, writes a standalone executable that
+carries the graph inside it:
+
+```console
+$ loom build chat.loom.json
+built chat (13.2 MB) — a panel with 3 element(s)
+```
+
+The result needs nothing installed. It is a copy of the loom binary with the
+graph appended past the end of the executable image, which is why building needs
+no toolchain on the machine doing it.
+
+A compiled graph has two shapes, chosen by what is on the other end of stdout.
+With a terminal there it opens the panel; in a pipeline it runs once and exits:
+
+```console
+$ echo "why is the sky blue?" | ./ai-filter
+The atmosphere scatters shorter-wavelength blue light more effectively than
+other colors due to molecular interactions called Rayleigh scattering.
+```
+
+`io.stdin` and `io.stdout` are what make that work. Headless progress goes to
+stderr and nothing else touches stdout, so a pipe carries only the answer. A
+graph needs no panel to compile — `io.stdin → work → io.stdout` is a perfectly
+good program with nothing to show.
 
 ## Graphs that run themselves
 
@@ -44,11 +113,11 @@ the graph, so a payload arrives downstream through the ordinary pull path rather
 than a side channel. Every trigger also runs manually with `r` in the editor, so
 a graph can be tried before it is left alone.
 
-`deploy/loom.service` runs the daemon on the node:
+`deploy/loom.service` runs the daemon under systemd:
 
 ```console
-$ install -m644 deploy/loom.service /etc/systemd/system/
-$ systemctl enable --now loom
+$ sudo install -m644 deploy/loom.service /etc/systemd/system/
+$ sudo systemctl enable --now loom
 ```
 
 ## The palette shows only what this host can run
@@ -66,13 +135,13 @@ mislabels a node, it makes it vanish.
 
 ## Node reference
 
-`docs/NODES.md` documents all 80 nodes — ports, options, defaults and what each
-one needs from the host. It is generated by `loom docs` from the registry, so it
-cannot drift from the code:
+`docs/NODES.md` documents all 92 nodes across 13 categories — ports, options,
+defaults and what each one needs from the host. It is generated from the
+registry, so it cannot drift from the code:
 
 ```console
 $ loom docs -o docs/NODES.md
-wrote docs/NODES.md (80 nodes)
+wrote docs/NODES.md (92 nodes)
 ```
 
 ## The run log
@@ -82,11 +151,11 @@ at the bottom, so a panel that would otherwise be one long stream reads as a
 sequence of runs:
 
 ```
-── run log ──────────────────────────────── audit /root/.local/state/loom/audit.jsonl ──
+── run log ─────────────────────── audit ~/.local/state/loom/audit.jsonl ──
 ──────────────────────── run-1786-4027 ────────────────────────
  23:20:25  Disk Usage      fullest: / at 43%
  23:20:25  Host Status     host: cpu 0% · mem 2% · load 1.95
- 23:20:25  Start Guest     ✗ container 102 refused to start
+ 23:20:25  Start Guest     ✗ container refused to start
  23:20:25  health          = disk 42.8% on / · mem 18/756 GiB
 ────────────────────── finished in 1.169s ──────────────────────
 ```
@@ -125,14 +194,17 @@ or the host had nothing to give.
 An option marked secret holds a *reference*, resolved at run time:
 
 ```
-env:HASS_TOKEN     the environment variable
-file:/etc/loom/tok the file's contents, trimmed
+env:HASS_TOKEN      the environment variable
+file:/etc/loom/tok  the file's contents, trimmed
 ```
 
 Anything else is taken literally and still works, but validation flags it and
 the inspector marks it, because a graph file is meant to be shareable and a
-token written into one leaks the moment the graph travels. `loom serve` and
-`loom run` read `/etc/loom/env` first.
+token written into one leaks the moment the graph travels. Every subcommand
+reads `/etc/loom/env` first, so host credentials live on the host.
+
+Note that a compiled graph embeds its own JSON in the clear. Secret references
+travel; the secrets they name do not.
 
 ## Graphs as callable units
 
@@ -147,8 +219,8 @@ $ loom run -json examples/script-report.loom.json 2>/dev/null
   "durationMs": 1493,
   "ok": true,
   "results": {
-    "busiest": "ollama",
-    "idle": "idle: beammp, minecraft",
+    "busiest": "media",
+    "idle": "idle: build, staging",
     "summary": "6 of 8 running, 669.0 GiB allocated"
   }
 }
@@ -162,7 +234,7 @@ becomes an input port and anything it writes to the other becomes an output,
 appearing on the node as soon as you save:
 
 ```python
-guests = inp["guests"]                      # -> an input port named guests
+guests = inp["guests"]                        # -> an input port named guests
 running = [g for g in guests if g["status"] == "running"]
 out["summary"] = "%d running" % len(running)  # -> an output port named summary
 ```
@@ -189,13 +261,11 @@ which is what makes mouse hit-testing trustworthy. Legibility becomes a design
 property rather than an accident — ports are only addressable at the two closest
 levels, and a node collapses to a single glyph at map zoom.
 
-**Control is pushed, data is pulled.** This is inherited from the reference
-editor (Discord Bot Builder, whose 244 block definitions were read from disk
-rather than guessed at). A node hands control onward with `rc.Next("action1")`
-and asks for values with `rc.In("value1")`, which evaluates upstream data nodes
-on demand and memoises them for the run. Wiring the two on one canvas is what
-lets a graph express "do this, then that" and "this value comes from there" in
-one picture.
+**Control is pushed, data is pulled.** A node hands control onward with
+`rc.Next("action")` and asks for values with `rc.In("value")`, which evaluates
+upstream data nodes on demand and memoises them for the run. Wiring the two on
+one canvas is what lets a graph express "do this, then that" and "this value
+comes from there" in one picture.
 
 **The canvas is the only hand-rendered part.** Lip Gloss composes blocks; it
 cannot place overlapping content freely, which is exactly what wires passing
@@ -211,6 +281,10 @@ pointer (Bubble Tea's `View` has a value receiver, so anything it writes to the
 model is discarded). This is the single largest factor in how the editor feels
 over SSH.
 
+**A panel is a projection of the layout, not a second program.** The layout is
+data in the document; the renderer is a package the editor merely calls. That is
+what lets a compiled panel behave identically to the one it was built from.
+
 ## Keys
 
 | | |
@@ -220,11 +294,11 @@ over SSH.
 | `tab` | cycle focus · `enter` inspect · `a` add · `d` delete · `x` unwire |
 | `y` copy · `P` paste | `u` undo · `ctrl+r` redo · `ctrl+g` snap to grid |
 | `r` run · `c` cancel · `R` last result · `!` check the graph · `s` save | `p` `i` `o` `g` toggle panels · `ctrl+a` show every node · `]` `n` workspace tabs |
-| `N` add a note | `?` help · `q` quit · in the inspector, `e` opens a code field in `$EDITOR` |
+| `ctrl+u` panel on/off · `ctrl+e` arrange or use · `ctrl+p` export | `N` add a note · `?` help · `q` quit |
 
-Copy and paste work across workspace tabs, which is the point of having them.
-`r` checks the graph first and reports what is wrong instead of starting a run
-that would fail several nodes in.
+On the panel: `enter` places from the sidebar, `⇧`+arrows move an element,
+`ctrl`+arrows resize it, `d` removes it without touching its node. In use mode,
+`tab` focuses a widget, `←`/`→` adjusts it, `enter` presses a button.
 
 Mouse: drag the canvas to pan, a node to move it, a port to wire it. The wheel
 zooms the canvas around the pointer, and scrolls the palette when it is over it.
@@ -245,32 +319,26 @@ With none set, detection behaves normally.
 
 ## Execution is live
 
-Running a graph performs real operations against real infrastructure. Every
-mutating call is appended to `~/.local/state/loom/audit.jsonl` with a timestamp,
-the node that issued it, the resolved command and its result, so the record
-outlives the session that produced it.
+Running a graph performs real operations against real infrastructure. A node
+that stops a container stops it. There is no dry-run mode.
 
-## Building
-
-The source lives on the workstation; the toolchain lives in ct106 on the
-Proxmox node. `scripts/sync.sh` pushes the tree and runs a command there:
-
-```sh
-scripts/sync.sh "go test ./internal/..."
-scripts/sync.sh "CGO_ENABLED=0 go build -o /root/loom/loom ./cmd/loom"
-```
-
-Then `pct pull 106 /root/loom/loom /usr/local/bin/loom` on the node.
+Every mutating call is appended to `~/.local/state/loom/audit.jsonl` with a
+timestamp, the node that issued it, the resolved command and its result, so the
+record outlives the session that produced it. `!` checks a graph without running
+it, and `r` runs that check first rather than starting a run that would fail
+several nodes in.
 
 ## Layout
 
 ```
-cmd/loom/              entry, probe / run / editor subcommands
+cmd/loom/              entry, subcommands, compiled-panel bootstrap
 internal/graph/        document model and workspace codec
 internal/registry/     node definitions, port types, capability gating
 internal/engine/       executor, run cache, audit trail
 internal/canvas/       camera, cell buffer, wire router, spatial index
 internal/tui/          Model, Update, View, panels
+internal/gui/          panel layout renderer and widget state
+internal/bundle/       compiling a graph into a standalone executable
 internal/probe/        environment detection
 internal/drivers/      proxmox, docker, mqtt, homeassistant, modbus, ollama
 internal/nodes/        the node packs registered against those drivers
@@ -279,20 +347,33 @@ examples/              runnable graphs
 
 ## Examples
 
+Two of these run anywhere; the rest want infrastructure to talk to.
+
+- `examples/disk-panel.loom.json` — runs anywhere. A gauge, a text field and a
+  button, reading the local filesystems.
+- `examples/webhook-notify.loom.json` — runs anywhere. POST to
+  `:7777/hooks/notify` and the graph runs with the body on its input.
+- `examples/ai-chat.loom.json` — a chat panel: a prompt field, a Send button and
+  a response box that animates while the model thinks. Needs Ollama.
+- `examples/ai-filter.loom.json` — the same idea with no panel at all, as a Unix
+  filter. Needs Ollama.
 - `examples/homelab-report.loom.json` — read-only: lists containers, filters the
-  stopped ones, names them.
-- `examples/snapshot-cycle.loom.json` — mutating: starts the stopped `beammp`
-  container, snapshots it, stops it, removes the snapshot, leaving the host
-  exactly as it was found.
+  stopped ones, names them. Needs Proxmox.
+- `examples/snapshot-cycle.loom.json` — mutating: starts a stopped container,
+  snapshots it, stops it, removes the snapshot, leaving the host exactly as it
+  was found. Needs Proxmox.
 - `examples/script-report.loom.json` — Proxmox data into a Python node, its
   result into a JavaScript node, both into Output nodes returned by `-json`.
 - `examples/host-health.loom.json` — Host Status and Guest Info into a Template
-  node, whose input ports are the `{placeholders}` in its text.
+  node, whose input ports are the `{placeholders}` in its text. Needs Proxmox.
 - `examples/watchdog.loom.json` — a schedule trigger checking disk and host
-  health on an interval, for `loom serve`.
-- `examples/webhook-notify.loom.json` — POST to `:7777/hooks/notify` and the
-  graph runs with the body on its input.
+  health on an interval, for `loom serve`. Needs Proxmox.
 - `examples/mqtt-alert.loom.json` — anything on `loom/alert` becomes a Gotify
   push, with the token stored as a reference rather than in the file.
 - `examples/housekeeping.loom.json` — time and disk into a line appended to a
-  log, the logs counted, the gateway pinged, the broker's memory read.
+  log, the logs counted, a gateway pinged, the broker's memory read.
+
+## Licence
+
+MIT — see `LICENSE`. Use it, change it, redistribute it; keep the copyright
+notice.

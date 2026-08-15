@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"math/rand"
 
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 // NodeID identifies a node instance within a workspace.

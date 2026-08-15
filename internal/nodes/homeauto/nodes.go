@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	ha "github.com/ludwig/loom/internal/drivers/homeassistant"
-	"github.com/ludwig/loom/internal/drivers/modbus"
-	"github.com/ludwig/loom/internal/drivers/mqtt"
-	"github.com/ludwig/loom/internal/registry"
+	ha "github.com/Das-L1/loom/internal/drivers/homeassistant"
+	"github.com/Das-L1/loom/internal/drivers/modbus"
+	"github.com/Das-L1/loom/internal/drivers/mqtt"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 func action(id, name, desc string) registry.Port {

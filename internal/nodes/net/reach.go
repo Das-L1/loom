@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ludwig/loom/internal/drivers/hostexec"
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/drivers/hostexec"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 // Reachability checks. A homelab watchdog spends most of its time asking "is
@@ -100,7 +100,7 @@ func init() {
 		},
 		Options: []registry.Option{
 			{ID: "address", Name: "Address", Kind: registry.OptText, Default: "",
-				Desc: "host:port, for example 10.0.0.107:1883"},
+				Desc: "host:port, for example broker.local:1883"},
 			{ID: "timeout", Name: "Timeout (s)", Kind: registry.OptInt, Default: 5},
 		},
 		Outputs: []registry.Port{

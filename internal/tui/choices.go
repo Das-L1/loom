@@ -7,7 +7,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 // choiceTTL is how long a discovered list is trusted before it is fetched

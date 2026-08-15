@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ludwig/loom/internal/canvas"
-	"github.com/ludwig/loom/internal/graph"
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/canvas"
+	"github.com/Das-L1/loom/internal/graph"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 // render draws one element and returns the frame, so a display can be inspected

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/ludwig/loom/internal/graph"
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/graph"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 // nodeCtx is the registry.RunCtx implementation handed to one node body.

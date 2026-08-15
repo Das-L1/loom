@@ -7,8 +7,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/ludwig/loom/internal/canvas"
-	"github.com/ludwig/loom/internal/graph"
+	"github.com/Das-L1/loom/internal/canvas"
+	"github.com/Das-L1/loom/internal/graph"
 )
 
 // addNote drops an annotation at the centre of the view and opens it for

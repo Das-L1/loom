@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ludwig/loom/internal/probe"
+	"github.com/Das-L1/loom/internal/probe"
 )
 
 // Generation can take minutes on a large model, so the client timeout is far

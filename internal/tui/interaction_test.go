@@ -11,12 +11,12 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/ludwig/loom/internal/canvas"
-	"github.com/ludwig/loom/internal/engine"
-	"github.com/ludwig/loom/internal/graph"
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/canvas"
+	"github.com/Das-L1/loom/internal/engine"
+	"github.com/Das-L1/loom/internal/graph"
+	"github.com/Das-L1/loom/internal/registry"
 
-	_ "github.com/ludwig/loom/internal/nodes/script"
+	_ "github.com/Das-L1/loom/internal/nodes/script"
 )
 
 func send(t *testing.T, m Model, msg tea.Msg) (Model, tea.Cmd) {

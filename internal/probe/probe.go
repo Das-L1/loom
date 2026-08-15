@@ -22,7 +22,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 const probeTimeout = 5 * time.Second

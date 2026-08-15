@@ -8,12 +8,12 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/ludwig/loom/internal/bundle"
-	"github.com/ludwig/loom/internal/engine"
-	"github.com/ludwig/loom/internal/graph"
-	"github.com/ludwig/loom/internal/nodes/stdio"
-	"github.com/ludwig/loom/internal/probe"
-	"github.com/ludwig/loom/internal/tui"
+	"github.com/Das-L1/loom/internal/bundle"
+	"github.com/Das-L1/loom/internal/engine"
+	"github.com/Das-L1/loom/internal/graph"
+	"github.com/Das-L1/loom/internal/nodes/stdio"
+	"github.com/Das-L1/loom/internal/probe"
+	"github.com/Das-L1/loom/internal/tui"
 )
 
 // buildApp compiles a graph into a standalone executable.

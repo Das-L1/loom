@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ludwig/loom/internal/drivers/httpx"
-	"github.com/ludwig/loom/internal/probe"
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/drivers/httpx"
+	"github.com/Das-L1/loom/internal/probe"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 func action(id, name, desc string) registry.Port {

@@ -1,4 +1,4 @@
-module github.com/ludwig/loom
+module github.com/Das-L1/loom
 
 go 1.24.2
 

@@ -6,11 +6,11 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/ludwig/loom/internal/canvas"
-	"github.com/ludwig/loom/internal/graph"
-	"github.com/ludwig/loom/internal/gui"
-	"github.com/ludwig/loom/internal/registry"
-	"github.com/ludwig/loom/internal/theme"
+	"github.com/Das-L1/loom/internal/canvas"
+	"github.com/Das-L1/loom/internal/graph"
+	"github.com/Das-L1/loom/internal/gui"
+	"github.com/Das-L1/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/theme"
 )
 
 // sidebarRow is one line of the elements sidebar: a heading, a widget waiting

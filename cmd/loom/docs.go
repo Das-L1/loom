@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 // writeDocs emits a reference for every registered node.

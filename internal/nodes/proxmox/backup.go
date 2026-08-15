@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ludwig/loom/internal/drivers/hostexec"
-	px "github.com/ludwig/loom/internal/drivers/proxmox"
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/drivers/hostexec"
+	px "github.com/Das-L1/loom/internal/drivers/proxmox"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 func init() {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 // contextWithTimeout bounds one operation without letting it outlive a

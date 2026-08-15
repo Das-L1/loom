@@ -7,10 +7,10 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/ludwig/loom/internal/canvas"
-	"github.com/ludwig/loom/internal/graph"
-	"github.com/ludwig/loom/internal/registry"
-	"github.com/ludwig/loom/internal/theme"
+	"github.com/Das-L1/loom/internal/canvas"
+	"github.com/Das-L1/loom/internal/graph"
+	"github.com/Das-L1/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/theme"
 )
 
 // Decorative element kinds. These exist only on the layout and mirror no node,

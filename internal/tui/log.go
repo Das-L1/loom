@@ -7,7 +7,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/ludwig/loom/internal/theme"
+	"github.com/Das-L1/loom/internal/theme"
 )
 
 // logKind decides how an entry is drawn.

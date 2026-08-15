@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ludwig/loom/internal/engine"
-	"github.com/ludwig/loom/internal/graph"
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/engine"
+	"github.com/Das-L1/loom/internal/graph"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 // slowStep blocks long enough that a second event is guaranteed to arrive while

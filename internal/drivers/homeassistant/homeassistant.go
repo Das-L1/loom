@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ludwig/loom/internal/drivers/httpx"
-	"github.com/ludwig/loom/internal/probe"
+	"github.com/Das-L1/loom/internal/drivers/httpx"
+	"github.com/Das-L1/loom/internal/probe"
 )
 
 // Client calls the Home Assistant API.

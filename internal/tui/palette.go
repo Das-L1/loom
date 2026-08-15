@@ -6,11 +6,11 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/ludwig/loom/internal/canvas"
-	"github.com/ludwig/loom/internal/probe"
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/canvas"
+	"github.com/Das-L1/loom/internal/probe"
+	"github.com/Das-L1/loom/internal/registry"
 
-	guinodes "github.com/ludwig/loom/internal/nodes/gui"
+	guinodes "github.com/Das-L1/loom/internal/nodes/gui"
 )
 
 // paletteRow is one visual line: either a category heading or a node entry.

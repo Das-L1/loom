@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Push the working tree to the ct106 build container and run a command there.
+# Push the working tree to a remote build container and run a command there.
 #
-# The source lives on the Windows workstation while the toolchain lives in an
-# LXC on the Proxmox node, so every build round-trips through here. Extraction
-# uses --no-same-owner because the Windows tar records uids the unprivileged
-# container cannot map.
+# For developing on one machine while building on another: set LOOM_HOST to the
+# Proxmox node and LOOM_CTID to the LXC that has the Go toolchain. Extraction
+# uses --no-same-owner because a tar written on Windows records uids an
+# unprivileged container cannot map.
 set -euo pipefail
 
-HOST=${LOOM_HOST:-root@192.168.178.85}
-CTID=${LOOM_CTID:-106}
+HOST=${LOOM_HOST:?set LOOM_HOST, e.g. root@build-host}
+CTID=${LOOM_CTID:?set LOOM_CTID, the LXC id}
 DEST=/root/loom
 
 cd "$(dirname "$0")/.."
@@ -17,7 +17,9 @@ tar -czf /tmp/loom-src.tgz \
   --exclude='.loom-backups' \
   --exclude='*.tgz' \
   --exclude='.git' \
-  go.mod $( [ -f go.sum ] && echo go.sum ) cmd internal scripts examples deploy 2>/dev/null
+  go.mod $( [ -f go.sum ] && echo go.sum ) \
+  cmd internal scripts examples deploy docs tools \
+  README.md LICENSE install.sh 2>/dev/null
 
 # accept-new: the script may run from WSL, Git Bash or Windows OpenSSH, and a
 # known_hosts that has not yet seen the node must not stop an unattended build.
@@ -34,7 +36,7 @@ scp $SSH_OPTS -q /tmp/loom-src.tgz "$HOST":/tmp/loom-src.tgz
 # the module cache survive.
 ssh $SSH_OPTS "$HOST" "
   pct exec $CTID -- mkdir -p $DEST
-  pct exec $CTID -- rm -rf $DEST/cmd $DEST/internal $DEST/scripts $DEST/examples $DEST/deploy
+  pct exec $CTID -- rm -rf $DEST/cmd $DEST/internal $DEST/scripts $DEST/examples $DEST/deploy $DEST/tools
   pct push $CTID /tmp/loom-src.tgz $DEST/src.tgz
   pct exec $CTID -- tar -xzf $DEST/src.tgz -C $DEST --no-same-owner
   pct exec $CTID -- rm -f $DEST/src.tgz

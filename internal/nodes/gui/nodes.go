@@ -14,8 +14,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ludwig/loom/internal/gui"
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/gui"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 // Category is the palette section these appear under. It stays hidden until

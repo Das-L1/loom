@@ -10,18 +10,18 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/ludwig/loom/internal/engine"
-	"github.com/ludwig/loom/internal/graph"
-	"github.com/ludwig/loom/internal/probe"
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/engine"
+	"github.com/Das-L1/loom/internal/graph"
+	"github.com/Das-L1/loom/internal/probe"
+	"github.com/Das-L1/loom/internal/registry"
 
 	// Every pack is registered so the palette under test matches the one the
 	// real binary builds, including the entries this host cannot run.
-	_ "github.com/ludwig/loom/internal/nodes/ai"
-	_ "github.com/ludwig/loom/internal/nodes/core"
-	_ "github.com/ludwig/loom/internal/nodes/docker"
-	_ "github.com/ludwig/loom/internal/nodes/homeauto"
-	_ "github.com/ludwig/loom/internal/nodes/proxmox"
+	_ "github.com/Das-L1/loom/internal/nodes/ai"
+	_ "github.com/Das-L1/loom/internal/nodes/core"
+	_ "github.com/Das-L1/loom/internal/nodes/docker"
+	_ "github.com/Das-L1/loom/internal/nodes/homeauto"
+	_ "github.com/Das-L1/loom/internal/nodes/proxmox"
 )
 
 // sampleDoc builds a small but representative graph: a trigger, a branch fed by

@@ -8,10 +8,10 @@ import (
 	"github.com/charmbracelet/bubbles/key"
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/ludwig/loom/internal/canvas"
-	"github.com/ludwig/loom/internal/graph"
-	"github.com/ludwig/loom/internal/gui"
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/canvas"
+	"github.com/Das-L1/loom/internal/graph"
+	"github.com/Das-L1/loom/internal/gui"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 // The GUI tab has two states, and conflating them was the root of most of what

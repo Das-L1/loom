@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/ludwig/loom/internal/engine"
-	"github.com/ludwig/loom/internal/probe"
+	"github.com/Das-L1/loom/internal/engine"
+	"github.com/Das-L1/loom/internal/probe"
 )
 
 // validateGraph checks a graph without running it.

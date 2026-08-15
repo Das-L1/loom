@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ludwig/loom/internal/drivers/hostexec"
-	"github.com/ludwig/loom/internal/registry"
+	"github.com/Das-L1/loom/internal/drivers/hostexec"
+	"github.com/Das-L1/loom/internal/registry"
 )
 
 func action(id, name, desc string) registry.Port {

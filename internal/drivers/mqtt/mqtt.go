@@ -13,7 +13,7 @@ import (
 
 	paho "github.com/eclipse/paho.mqtt.golang"
 
-	"github.com/ludwig/loom/internal/probe"
+	"github.com/Das-L1/loom/internal/probe"
 )
 
 // Message is one received publication.

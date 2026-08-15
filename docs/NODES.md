@@ -1101,7 +1101,7 @@ Reads registers or coils from a Modbus TCP device.
 
 | Option | Kind | Default | |
 |---|---|---|---|
-| `address` Device | text | `192.168.178.50:502` |  |
+| `address` Device | text |  | host:port of the Modbus TCP device, for example 192.168.1.50:502. |
 | `slave` Unit ID | int | `1` |  |
 | `kind` Register Kind | select: holding, input, coil | `holding` |  |
 | `start` Start Address | int | `0` |  |
@@ -1132,7 +1132,7 @@ Writes a register or switches a coil, for power state control.
 
 | Option | Kind | Default | |
 |---|---|---|---|
-| `address` Device | text | `192.168.178.50:502` |  |
+| `address` Device | text |  | host:port of the Modbus TCP device, for example 192.168.1.50:502. |
 | `slave` Unit ID | int | `1` |  |
 | `kind` Target | select: coil, holding | `coil` |  |
 | `register` Address | int | `0` |  |
@@ -1379,7 +1379,7 @@ Checks whether a TCP port is accepting connections.
 
 | Option | Kind | Default | |
 |---|---|---|---|
-| `address` Address | text |  | host:port, for example 10.0.0.107:1883 |
+| `address` Address | text |  | host:port, for example broker.local:1883 |
 | `timeout` Timeout (s) | int | `5` |  |
 
 **Outputs**
