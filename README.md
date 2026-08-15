@@ -135,13 +135,13 @@ mislabels a node, it makes it vanish.
 
 ## Node reference
 
-`docs/NODES.md` documents all 92 nodes across 13 categories — ports, options,
+`docs/NODES.md` documents all 93 nodes across 14 categories — ports, options,
 defaults and what each one needs from the host. It is generated from the
 registry, so it cannot drift from the code:
 
 ```console
 $ loom docs -o docs/NODES.md
-wrote docs/NODES.md (92 nodes)
+wrote docs/NODES.md (93 nodes)
 ```
 
 ## The run log
@@ -174,6 +174,7 @@ storage, an entity — are populated by asking it, not from a hardcoded list:
 | Option | Offers |
 |---|---|
 | `ai.*` model | the models Ollama has pulled |
+| `chatgpt.prompt` model | what the signed-in ChatGPT account offers |
 | `proxmox.*` guest | every VM and container, with id and status |
 | `proxmox.backup` storage | the storages, with how full each is |
 | `docker.*` container | what the daemon is hosting, running or not |
@@ -205,6 +206,14 @@ reads `/etc/loom/env` first, so host credentials live on the host.
 
 Note that a compiled graph embeds its own JSON in the clear. Secret references
 travel; the secrets they name do not.
+
+The ChatGPT node leans on this: its token option defaults to a `file:` reference
+into the state directory (`~/.local/state/loom/chatgpt.json`), and the sign-in
+writes that file — so the session is a host credential like any other, and the
+graphs using it stay shareable. The first sign-in is a device flow: the run log
+prints a URL and a code. If the page rejects the code, the account must first
+allow device code authorization for Codex under chatgpt.com → Settings →
+Security; re-running fetches a fresh code.
 
 ## Graphs as callable units
 
@@ -340,14 +349,14 @@ internal/tui/          Model, Update, View, panels
 internal/gui/          panel layout renderer and widget state
 internal/bundle/       compiling a graph into a standalone executable
 internal/probe/        environment detection
-internal/drivers/      proxmox, docker, mqtt, homeassistant, modbus, ollama
+internal/drivers/      proxmox, docker, mqtt, homeassistant, modbus, ollama, chatgpt
 internal/nodes/        the node packs registered against those drivers
 examples/              runnable graphs
 ```
 
 ## Examples
 
-Two of these run anywhere; the rest want infrastructure to talk to.
+Three of these run anywhere; the rest want infrastructure to talk to.
 
 - `examples/disk-panel.loom.json` — runs anywhere. A gauge, a text field and a
   button, reading the local filesystems.
@@ -357,6 +366,9 @@ Two of these run anywhere; the rest want infrastructure to talk to.
   a response box that animates while the model thinks. Needs Ollama.
 - `examples/ai-filter.loom.json` — the same idea with no panel at all, as a Unix
   filter. Needs Ollama.
+- `examples/chatgpt-chat.loom.json` — the chat panel talking to ChatGPT instead
+  of a local model. No API key: the first run prints a URL and a code to sign
+  in with your own account, and the session is then reused.
 - `examples/homelab-report.loom.json` — read-only: lists containers, filters the
   stopped ones, names them. Needs Proxmox.
 - `examples/snapshot-cycle.loom.json` — mutating: starts a stopped container,

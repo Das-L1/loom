@@ -19,6 +19,7 @@ import (
 	"github.com/Das-L1/loom/internal/registry"
 
 	_ "github.com/Das-L1/loom/internal/nodes/ai"
+	_ "github.com/Das-L1/loom/internal/nodes/chatgpt"
 	_ "github.com/Das-L1/loom/internal/nodes/core"
 	_ "github.com/Das-L1/loom/internal/nodes/docker"
 	_ "github.com/Das-L1/loom/internal/nodes/file"
