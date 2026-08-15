@@ -204,7 +204,10 @@ func (m *Model) bodyView() string {
 	}
 	cols := []string{}
 	if m.canvasRect.X > 0 {
-		cols = append(cols, m.paletteView(m.canvasRect.X, m.canvasRect.H))
+		if m.railW > 0 {
+			cols = append(cols, m.paletteRailView(m.railW, m.canvasRect.H))
+		}
+		cols = append(cols, m.paletteView(m.canvasRect.X-m.railW, m.canvasRect.H))
 	}
 	cols = append(cols, m.canvasView())
 	if right := m.w - m.canvasRect.Right(); right > 0 {
@@ -740,3 +743,36 @@ func pad(s string, w, h int) string {
 }
 
 var _ = graph.NodeID("")
+
+// paletteRailView draws the category index down the screen edge.
+//
+// It carries no border of its own: the palette's left edge already draws one,
+// and two rules side by side read as a heavy double line rather than as two
+// panels. The codes align with the palette's content rows, not with its border,
+// so a code sits level with the heading it jumps to once you are there.
+func (m *Model) paletteRailView(w, h int) string {
+	cats := m.palette.categories()
+	active := m.palette.activeCategory(innerRows(h))
+
+	lines := make([]string, 0, h)
+	lines = append(lines, strings.Repeat(" ", w)) // level with the palette's top border
+
+	for _, c := range cats {
+		if len(lines) >= h-1 {
+			// Out of room. Say so rather than silently dropping categories the
+			// reader has no way to know exist.
+			lines = append(lines, theme.Ghost.Render(" ·"))
+			break
+		}
+		style := theme.Dim
+		if c.name == active {
+			style = theme.Selected
+		}
+		lines = append(lines, style.Render(" "+railLabel(c)))
+	}
+
+	for len(lines) < h {
+		lines = append(lines, strings.Repeat(" ", w))
+	}
+	return strings.Join(lines[:h], "\n")
+}

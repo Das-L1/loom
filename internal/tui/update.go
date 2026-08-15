@@ -256,6 +256,18 @@ func (m Model) handleMouse(ev tea.MouseEvent) (tea.Model, tea.Cmd) {
 	if ev.Button == tea.MouseButtonWheelUp || ev.Button == tea.MouseButtonWheelDown {
 		up := ev.Button == tea.MouseButtonWheelUp
 
+		// The wheel over the rail scrolls the palette it indexes, because a
+		// strip that ignored the wheel while sitting against a list that does
+		// not would read as a dead column.
+		if r := m.paletteRailRect(); r.Contains(ev.X, ev.Y) {
+			delta := 3
+			if up {
+				delta = -3
+			}
+			m.palette.scrollBy(delta, innerRows(m.paletteRect().H))
+			m.cache.dirty = true
+			return m, nil
+		}
 		if r := m.paletteRect(); r.Contains(ev.X, ev.Y) {
 			delta := 3 // a few rows per notch, as lists conventionally scroll
 			if up {
@@ -295,6 +307,15 @@ func (m Model) mousePress(ev tea.MouseEvent) (tea.Model, tea.Cmd) {
 	// Palette: clicking an entry drops that node onto the canvas. The bounds
 	// come from the panel's own rect, so a click in the log area below it is
 	// not mistaken for a click on whichever entry happens to share that row.
+	if r := m.paletteRailRect(); r.Contains(ev.X, ev.Y) {
+		if c, ok := m.railAt(ev.Y, r); ok {
+			m.palette.scrollToCategory(c, innerRows(m.paletteRect().H))
+			m.status = c.name
+			m.cache.dirty = true
+		}
+		return m, nil
+	}
+
 	if r := m.paletteRect(); r.Contains(ev.X, ev.Y) {
 		if def := m.palette.rowAt(ev.Y, r); def != nil {
 			m.addNode(def)
@@ -1182,4 +1203,19 @@ func (m *Model) startRunAt(start graph.NodeID) tea.Cmd {
 		return func() tea.Msg { return errMsg{err} }
 	}
 	return nil
+}
+
+// railAt maps a screen row in the category rail to the category drawn on it.
+// The first row is blank, keeping the codes level with the palette's contents
+// rather than its border.
+func (m *Model) railAt(screenY int, rect canvas.Rect) (paletteCategory, bool) {
+	i := screenY - rect.Y - 1
+	if i < 0 {
+		return paletteCategory{}, false
+	}
+	cats := m.palette.categories()
+	if i >= len(cats) {
+		return paletteCategory{}, false
+	}
+	return cats[i], true
 }

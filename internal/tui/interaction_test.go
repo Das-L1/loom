@@ -1254,3 +1254,88 @@ func TestWorkspaceTabsKeepTheirCamera(t *testing.T) {
 		t.Fatalf("returning to the first tab restored camera (%d,%d), want (111,222)", m.cam.X, m.cam.Y)
 	}
 }
+
+// The palette is thirteen categories deep, so it carries a rail of two-letter
+// codes at the screen edge that jump the list to a category.
+func TestPaletteRailJumpsToCategory(t *testing.T) {
+	m := newTestModel(t, 120, 30)
+	m.palette.showAll = true
+	m.palette.rebuild()
+
+	cats := m.palette.categories()
+	if len(cats) < 5 {
+		t.Fatalf("only %d categories; the rail is not worth testing", len(cats))
+	}
+
+	// Codes must be unique, or two categories answer to one button.
+	seen := map[string]string{}
+	for _, c := range cats {
+		if prev, dup := seen[c.code]; dup {
+			t.Errorf("code %q is shared by %q and %q", c.code, prev, c.name)
+		}
+		seen[c.code] = c.name
+	}
+
+	// Clicking the last code scrolls the list to that category's heading.
+	last := cats[len(cats)-1]
+	rect := m.paletteRailRect()
+	if rect.W == 0 {
+		t.Fatal("no rail at 120 columns")
+	}
+	m, _ = send(t, m, tea.MouseMsg{
+		X: rect.X, Y: rect.Y + 1 + len(cats) - 1,
+		Action: tea.MouseActionPress, Button: tea.MouseButtonLeft,
+	})
+
+	// Not "scrolled to exactly that row": the last category can never reach the
+	// top, because there are not enough rows beneath it to fill the window, and
+	// refusing to scroll past the end is correct. What the click promises is
+	// that the category becomes visible.
+	visible := innerRows(m.paletteRect().H)
+	if last.row < m.palette.scroll || last.row >= m.palette.scroll+visible {
+		t.Errorf("%s is at row %d, window is [%d,%d)",
+			last.name, last.row, m.palette.scroll, m.palette.scroll+visible)
+	}
+	if got := m.palette.activeCategory(innerRows(m.paletteRect().H)); got != last.name {
+		t.Errorf("rail marks %q as active, want %q", got, last.name)
+	}
+}
+
+// Clicking the rail browses; it must not move the selection, or a glance at
+// another category would change what enter adds.
+func TestRailDoesNotMoveTheSelection(t *testing.T) {
+	m := newTestModel(t, 120, 30)
+	m.palette.showAll = true
+	m.palette.rebuild()
+
+	before := m.palette.idx
+	cats := m.palette.categories()
+	rect := m.paletteRailRect()
+	m, _ = send(t, m, tea.MouseMsg{
+		X: rect.X, Y: rect.Y + 1 + len(cats) - 1,
+		Action: tea.MouseActionPress, Button: tea.MouseButtonLeft,
+	})
+
+	if m.palette.idx != before {
+		t.Errorf("selection moved from %d to %d", before, m.palette.idx)
+	}
+}
+
+// The rail costs columns, so it goes away before the palette does.
+func TestRailYieldsOnNarrowTerminals(t *testing.T) {
+	for _, tc := range []struct {
+		w    int
+		rail bool
+	}{{120, true}, {90, true}, {89, false}, {72, false}} {
+		m := newTestModel(t, tc.w, 30)
+		if got := m.paletteRailRect().W > 0; got != tc.rail {
+			t.Errorf("at %d columns rail=%v, want %v", tc.w, got, tc.rail)
+		}
+		// Whatever it decides, the frame still has to fit exactly.
+		for i, l := range strings.Split(m.View(), "\n") {
+			if lipgloss.Width(l) > tc.w {
+				t.Fatalf("at %d columns line %d is %d wide", tc.w, i, lipgloss.Width(l))
+			}
+		}
+	}
+}

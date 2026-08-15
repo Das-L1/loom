@@ -33,6 +33,15 @@ type paletteState struct {
 	// including the ones this host cannot run.
 	showAll bool
 
+	// jumped is the category the rail was last used to reach.
+	//
+	// It is tracked rather than derived from the scroll offset because the
+	// offset cannot always honour the request: the last category can never be
+	// scrolled to the top, since there are not enough rows below it. Deriving
+	// the highlight from the offset therefore marked a different category than
+	// the one just clicked.
+	jumped string
+
 	// showGUI reveals the GUI widget category. Widgets are meaningless
 	// without a layout to place them on, so the category stays hidden until
 	// the workspace grows one.
@@ -115,6 +124,7 @@ func (p *paletteState) rebuild() {
 	if p.idx < 0 {
 		p.idx = 0
 	}
+	p.jumped = "" // the list changed under it
 	p.skipHeadings(1)
 }
 
@@ -197,6 +207,7 @@ func (p *paletteState) maxScroll(visible int) int {
 func (p *paletteState) scrollBy(delta, visible int) {
 	p.scroll += delta
 	p.clampScroll(visible)
+	p.jumped = "" // scrolling away means you are browsing, not sitting where you jumped
 }
 
 func (p *paletteState) clampScroll(visible int) {
@@ -285,4 +296,149 @@ func sign(x int) int {
 		return -1
 	}
 	return 1
+}
+
+// paletteCategory is one entry in the rail beside the palette: a category, the
+// short code that stands for it, and the row its heading sits on.
+type paletteCategory struct {
+	name string
+	code string
+	row  int
+}
+
+// categories lists the headings currently in the palette, in display order.
+//
+// It reads them back out of the rows rather than keeping a second list,
+// because the rows are already rebuilt whenever the filter or the host's
+// capabilities change and a parallel list would drift from them.
+func (p *paletteState) categories() []paletteCategory {
+	taken := map[string]bool{}
+	var out []paletteCategory
+	for i, r := range p.rows {
+		if r.heading == "" {
+			continue
+		}
+		out = append(out, paletteCategory{
+			name: r.heading,
+			code: categoryCode(r.heading, taken),
+			row:  i,
+		})
+	}
+	return out
+}
+
+// categoryCode abbreviates a category to two letters: initials for a name of
+// several words, the first two letters otherwise. Codes are deduplicated
+// against the ones already issued, so "Proxmox" and "Program I/O" cannot both
+// answer to PR.
+func categoryCode(name string, taken map[string]bool) string {
+	fields := strings.Fields(name)
+	cand := ""
+	switch {
+	case len(fields) >= 2:
+		cand = fields[0][:1] + fields[1][:1]
+	case len(name) >= 2:
+		cand = name[:2]
+	default:
+		cand = name + name
+	}
+	cand = strings.ToUpper(cand)
+
+	if !taken[cand] {
+		taken[cand] = true
+		return cand
+	}
+	for i := 1; i < len(name); i++ {
+		alt := strings.ToUpper(name[:1] + name[i:i+1])
+		if !taken[alt] {
+			taken[alt] = true
+			return alt
+		}
+	}
+	taken[cand] = true
+	return cand
+}
+
+// activeCategory reports which category the palette is currently showing the
+// top of, so the rail can mark where you are rather than only where you can go.
+func (p *paletteState) activeCategory(visible int) string {
+	if p.jumped != "" {
+		for _, c := range p.categories() {
+			if c.name == p.jumped && c.row >= p.scroll && c.row < p.scroll+visible {
+				return p.jumped
+			}
+		}
+	}
+
+	// Otherwise it is whichever category encloses the top of the window.
+	name := ""
+	for _, r := range p.rows[:min(p.scroll+1, len(p.rows))] {
+		if r.heading != "" {
+			name = r.heading
+		}
+	}
+	return name
+}
+
+// scrollToCategory puts a category's heading at the top of the palette.
+//
+// It deliberately does not move the selection: the rail is for browsing, and
+// yanking the cursor across the list would mean a glance at another category
+// changed what enter would add.
+func (p *paletteState) scrollToCategory(c paletteCategory, visible int) {
+	p.scroll = c.row
+	p.clampScroll(visible)
+	p.jumped = c.name
+}
+
+// railIcons chooses whether the category rail shows a glyph or a two-letter
+// code. Both are drawn from the same list, so switching is a one-line change
+// rather than a rewrite of the view.
+var railIcons = true
+
+// categoryIcons maps a category to a single-cell glyph.
+//
+// Every glyph here is from Geometric Shapes, Arrows or Miscellaneous Technical,
+// which are text-default and present in ordinary terminal fonts. Nerd Font
+// icons are deliberately avoided -- they live in a private use area and render
+// as tofu for anyone without a patched font, which over SSH is most people.
+// Emoji are avoided for a harder reason: they are two cells wide, and this
+// renderer is a cell buffer where a glyph that measures wrong shifts every
+// column after it.
+var categoryIcons = map[string]rune{
+	"Core":            '◆',
+	"Values":          '▪',
+	"Triggers":        '▸',
+	"Proxmox":         '▤',
+	"Docker":          '▦',
+	"Home Automation": '⌂',
+	"Local AI":        '◈',
+	"Files":           '▭',
+	"Network":         '⇄',
+	"System":          '⊞',
+	"Script":          'λ',
+	"Program I/O":     '⇅',
+	"GUI":             '◫',
+}
+
+// railLabel is what the rail draws for a category: its glyph, or its letter
+// code when nothing is mapped -- a pack added later still gets a usable rail
+// entry rather than a blank one.
+func railLabel(c paletteCategory) string {
+	if railIcons {
+		if r, ok := categoryIcons[c.name]; ok {
+			return string(r)
+		}
+		return "●"
+	}
+	return c.code
+}
+
+// railWidth is the columns the rail needs: a glyph is one cell, a code is two,
+// each with a leading space.
+func railWidth() int {
+	if railIcons {
+		return 2
+	}
+	return 3
 }
