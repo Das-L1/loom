@@ -69,6 +69,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case elementEdited:
 		return m.handleElementEdited(msg)
 
+	case exported:
+		return m.handleExported(msg)
+
 	case choicesLoaded:
 		m.choices.put(msg.key, msg.choices, msg.failed)
 		if msg.failed {
@@ -783,6 +786,9 @@ func (m Model) normalKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	case key.Matches(msg, k.Save):
 		return m, m.save()
+
+	case key.Matches(msg, k.Export):
+		return m, m.exportPanel()
 
 	case key.Matches(msg, k.TogglePalette):
 		m.showPalette = !m.showPalette

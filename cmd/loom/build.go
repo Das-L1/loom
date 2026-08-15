@@ -2,10 +2,8 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -59,24 +57,8 @@ func buildApp(ctx context.Context, path, out string) error {
 		return fmt.Errorf("%s", strings.TrimRight(b.String(), "\n"))
 	}
 
-	payload, err := json.Marshal(doc)
+	out, err = bundle.Build(doc, out)
 	if err != nil {
-		return err
-	}
-
-	exe, err := os.Executable()
-	if err != nil {
-		return err
-	}
-	// A symlinked loom would otherwise copy the link, not the program.
-	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
-		exe = resolved
-	}
-
-	if out == "" {
-		out = defaultAppName(path)
-	}
-	if err := bundle.Write(exe, out, payload); err != nil {
 		return err
 	}
 
@@ -87,22 +69,6 @@ func buildApp(ctx context.Context, path, out string) error {
 	fmt.Printf("built %s (%.1f MB) — %d elements, runs on its own\n",
 		out, float64(size)/(1<<20), len(ws.GUI.Elements))
 	return nil
-}
-
-// defaultAppName turns graph.loom.json into graph, so the common case needs no
-// -o at all.
-func defaultAppName(path string) string {
-	name := filepath.Base(path)
-	for _, ext := range []string{".loom.json", ".json", ".loom"} {
-		if strings.HasSuffix(name, ext) {
-			name = strings.TrimSuffix(name, ext)
-			break
-		}
-	}
-	if name == "" || name == "." {
-		name = "panel"
-	}
-	return name
 }
 
 // runApp is the entry point of a compiled panel.

@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +11,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
+	"github.com/ludwig/loom/internal/bundle"
 	"github.com/ludwig/loom/internal/canvas"
 	"github.com/ludwig/loom/internal/engine"
 	"github.com/ludwig/loom/internal/graph"
@@ -908,5 +910,69 @@ func TestPanelRepaintsDuringARun(t *testing.T) {
 	}
 	if strings.Contains(out, "Thinking") {
 		t.Error("still claiming to be working after the run finished")
+	}
+}
+
+// ctrl+p exports the panel, from either surface, and refuses when there is
+// nothing to export rather than writing a binary that opens an empty box.
+func TestExportKey(t *testing.T) {
+	t.Run("refuses an empty layout", func(t *testing.T) {
+		m := newTestModel(t, 100, 30)
+		m, _ = send(t, m, pressCtrlU()) // a layout, but nothing on it
+
+		_, cmd := send(t, m, tea.KeyMsg{Type: tea.KeyCtrlP})
+		if cmd == nil {
+			t.Fatal("ctrl+p did nothing at all")
+		}
+		msg, ok := cmd().(statusMsg)
+		if !ok || !strings.Contains(string(msg), "nothing to export") {
+			t.Fatalf("got %v, want a refusal explaining why", cmd())
+		}
+	})
+
+	t.Run("works from the graph surface too", func(t *testing.T) {
+		m := newTestModel(t, 100, 30)
+		m, _ = send(t, m, pressCtrlU())
+		addAndPlace(t, &m, "gui.button", 2, 2)
+		m, _ = send(t, m, press("]")) // back to the graph
+		if m.viewingGUI {
+			t.Fatal("still on the GUI tab")
+		}
+
+		_, cmd := send(t, m, tea.KeyMsg{Type: tea.KeyCtrlP})
+		if cmd == nil {
+			t.Fatal("ctrl+p is not wired on the graph surface")
+		}
+		// It must not be the refusal: there is a panel to export.
+		if msg, ok := cmd().(statusMsg); ok && strings.Contains(string(msg), "nothing to export") {
+			t.Fatal("refused to export a panel that has an element on it")
+		}
+	})
+}
+
+// The export writes a runnable binary carrying the panel as it stands, unsaved
+// edits included -- a binary that disagreed with the panel just tested would be
+// worse than no binary.
+func TestExportProducesARunnablePanel(t *testing.T) {
+	m := newTestModel(t, 100, 30)
+	m, _ = send(t, m, pressCtrlU())
+	addAndPlace(t, &m, "gui.display.text", 2, 2)
+
+	dir := t.TempDir()
+	out := filepath.Join(dir, "panel")
+	if _, err := bundle.Build(m.doc, out); err != nil {
+		t.Fatal(err)
+	}
+
+	payload, err := bundle.Read(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := graph.Parse(payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !doc.Current().HasGUI() || len(doc.Current().GUI.Elements) != 1 {
+		t.Fatal("the exported panel does not carry the layout")
 	}
 }

@@ -89,6 +89,9 @@ func (m Model) guiKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case key.Matches(msg, k.Save):
 		return m, m.save()
 
+	case key.Matches(msg, k.Export):
+		return m, m.exportPanel()
+
 	case key.Matches(msg, k.Help):
 		m.mode = ModeHelp
 		return m, nil

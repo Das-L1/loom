@@ -38,16 +38,3 @@ func TestParseFlagsAnywhere(t *testing.T) {
 		})
 	}
 }
-
-func TestDefaultAppName(t *testing.T) {
-	for in, want := range map[string]string{
-		"disk-panel.loom.json": "disk-panel",
-		"/root/thing.json":     "thing",
-		"panel.loom":           "panel",
-		"bare":                 "bare",
-	} {
-		if got := defaultAppName(in); got != want {
-			t.Errorf("%s → %s, want %s", in, got, want)
-		}
-	}
-}

@@ -34,6 +34,7 @@ type keyMap struct {
 	TogglePalette   key.Binding
 	ToggleInspector key.Binding
 	ToggleLog       key.Binding
+	Export          key.Binding
 	ToggleGrid      key.Binding
 	ToggleShowAll   key.Binding
 	ToggleGUI       key.Binding
@@ -94,6 +95,7 @@ func defaultKeys() keyMap {
 		ToggleShowAll:   key.NewBinding(key.WithKeys("ctrl+a"), key.WithHelp("ctrl+a", "show nodes this host can't run")),
 		ToggleGUI:       key.NewBinding(key.WithKeys("ctrl+u"), key.WithHelp("ctrl+u", "GUI mode on/off")),
 		ToggleGUILive:   key.NewBinding(key.WithKeys("ctrl+e"), key.WithHelp("ctrl+e", "arrange / use the panel")),
+		Export:          key.NewBinding(key.WithKeys("ctrl+p"), key.WithHelp("ctrl+p", "export the panel as one executable")),
 		GUIWider:        key.NewBinding(key.WithKeys("ctrl+right"), key.WithHelp("^→", "wider")),
 		GUINarrower:     key.NewBinding(key.WithKeys("ctrl+left"), key.WithHelp("^←", "narrower")),
 		GUITaller:       key.NewBinding(key.WithKeys("ctrl+up"), key.WithHelp("^↑", "taller")),
@@ -122,6 +124,6 @@ func (k keyMap) fullHelp() [][]key.Binding {
 		{k.MoveUp, k.MoveDown, k.MoveLeft, k.MoveRight},
 		{k.Run, k.Cancel, k.LastResult, k.Save, k.EditCode},
 		{k.NextWorkspace, k.NewWorkspace},
-		{k.TogglePalette, k.ToggleInspector, k.ToggleLog, k.ToggleGrid, k.ToggleShowAll, k.ToggleGUI, k.Help, k.Quit},
+		{k.TogglePalette, k.ToggleInspector, k.ToggleLog, k.ToggleGrid, k.ToggleShowAll, k.ToggleGUI, k.Export, k.Help, k.Quit},
 	}
 }
