@@ -20,7 +20,7 @@ import (
 // is also the only way to exercise a graph end to end in a test: driving the
 // TUI to press "r" proves nothing that this does not.
 func runGraph(ctx context.Context, path, startArg string, asJSON bool) error {
-	doc, err := graph.Load(path)
+	doc, err := openGraph(path)
 	if err != nil {
 		return err
 	}

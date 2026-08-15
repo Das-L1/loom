@@ -372,7 +372,8 @@ func init() {
 			{ID: "address", Name: "Device", Types: []registry.PortType{registry.TypeText}},
 		},
 		Options: []registry.Option{
-			{ID: "address", Name: "Device", Kind: registry.OptText, Default: "192.168.178.50:502"},
+			{ID: "address", Name: "Device", Kind: registry.OptText, Default: "",
+				Desc: "host:port of the Modbus TCP device, for example 192.168.1.50:502."},
 			{ID: "slave", Name: "Unit ID", Kind: registry.OptInt, Default: 1},
 			{ID: "kind", Name: "Register Kind", Kind: registry.OptSelect, Default: "holding",
 				Choices: []registry.Choice{
@@ -448,7 +449,8 @@ func init() {
 			{ID: "value", Name: "Value", Types: []registry.PortType{registry.TypeAny}},
 		},
 		Options: []registry.Option{
-			{ID: "address", Name: "Device", Kind: registry.OptText, Default: "192.168.178.50:502"},
+			{ID: "address", Name: "Device", Kind: registry.OptText, Default: "",
+				Desc: "host:port of the Modbus TCP device, for example 192.168.1.50:502."},
 			{ID: "slave", Name: "Unit ID", Kind: registry.OptInt, Default: 1},
 			{ID: "kind", Name: "Target", Kind: registry.OptSelect, Default: "coil",
 				Choices: []registry.Choice{

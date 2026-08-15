@@ -6,7 +6,6 @@ import (
 	"os"
 
 	"github.com/ludwig/loom/internal/engine"
-	"github.com/ludwig/loom/internal/graph"
 	"github.com/ludwig/loom/internal/probe"
 )
 
@@ -17,7 +16,7 @@ import (
 // option. The exit code is what matters there: non-zero when something would
 // stop the graph running on this host.
 func validateGraph(ctx context.Context, path string) error {
-	doc, err := graph.Load(path)
+	doc, err := openGraph(path)
 	if err != nil {
 		return err
 	}

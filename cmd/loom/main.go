@@ -14,6 +14,7 @@ import (
 
 	"github.com/ludwig/loom/internal/bundle"
 	"github.com/ludwig/loom/internal/engine"
+	"github.com/ludwig/loom/internal/graph"
 	"github.com/ludwig/loom/internal/probe"
 	"github.com/ludwig/loom/internal/registry"
 
@@ -266,4 +267,18 @@ func cmdEdit(ctx context.Context, args []string) error {
 		path = fs.Arg(0)
 	}
 	return runEditor(ctx, path)
+}
+
+// openGraph loads a graph that is expected to already exist.
+//
+// graph.Load invents an empty document for a missing path, so that `loom
+// new-graph.json` opens the editor on a blank canvas. Every other subcommand
+// wants the opposite. Without this, `loom validate typo.json` answered "no
+// problems found" and exited 0 -- it had validated the empty graph it had just
+// invented, and reported that as the truth about a file that was not there.
+func openGraph(path string) (*graph.Document, error) {
+	if _, err := os.Stat(path); err != nil {
+		return nil, err
+	}
+	return graph.Load(path)
 }

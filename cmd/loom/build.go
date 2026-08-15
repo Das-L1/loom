@@ -23,15 +23,7 @@ import (
 // installed. It is a copy of loom itself carrying the graph, which is why it
 // needs no toolchain on the machine doing the building.
 func buildApp(ctx context.Context, path, out string) error {
-	// Load invents an empty document for a missing file, so that `loom
-	// new-graph.json` opens the editor on a blank canvas. Building has no such
-	// excuse: the answer to a typo'd filename is to say the file is missing,
-	// not to report that it contains no panel.
-	if _, err := os.Stat(path); err != nil {
-		return err
-	}
-
-	doc, err := graph.Load(path)
+	doc, err := openGraph(path)
 	if err != nil {
 		return err
 	}
